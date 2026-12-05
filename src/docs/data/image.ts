@@ -4,12 +4,19 @@ import type { ComponentDoc } from './types.js';
 export const imageDoc: ComponentDoc = {
 	importLine: 'import { Image } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'src', type: 'string', default: '—', note: 'Required. Fallback in picture mode.' },
 		{
-			name: 'alt',
+			name: 'src',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Empty string for decorative.'
+			note: 'Fallback in picture mode.'
+		},
+		{
+			name: 'alt',
+			required: true,
+			type: 'string',
+			default: '—',
+			note: 'Empty string for decorative.'
 		},
 		{
 			name: 'sources',

@@ -6,15 +6,17 @@ export const carouselDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'items',
+			required: true,
 			type: 'T[]',
 			default: '—',
-			note: 'Required. Generic — each item renders via the slide snippet.'
+			note: 'Generic — each item renders via the slide snippet.'
 		},
 		{
 			name: 'ariaLabel',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Names the carousel region.'
+			note: 'Names the carousel region.'
 		},
 		{
 			name: 'index',
@@ -87,9 +89,10 @@ export const carouselDoc: ComponentDoc = {
 		{ name: 'onchange', type: '(index: number) => void', default: '—' },
 		{
 			name: 'slide',
+			required: true,
 			type: 'Snippet<[T, number]>',
 			default: '—',
-			note: 'Required. Renders one slide.'
+			note: 'Renders one slide.'
 		},
 		{ name: 'class', type: 'string', default: '—', note: 'Merged after the hz-carousel class.' }
 	],

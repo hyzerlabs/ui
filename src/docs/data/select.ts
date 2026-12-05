@@ -4,18 +4,20 @@ import type { ComponentDoc } from './types.js';
 export const selectDoc: ComponentDoc = {
 	importLine: 'import { Select } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'name', type: 'string', default: '—', note: 'Required. Form field name.' },
+		{ name: 'name', required: true, type: 'string', default: '—', note: 'Form field name.' },
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Always in the DOM; sr-only with hideLabel.'
+			note: 'Always in the DOM; sr-only with hideLabel.'
 		},
 		{
 			name: 'options',
+			required: true,
 			type: 'SelectOption[]',
 			default: '—',
-			note: 'Required. Flat options and optgroups mix freely — see SelectOption below.'
+			note: 'Flat options and optgroups mix freely — see SelectOption below.'
 		},
 		{
 			name: 'multiple',

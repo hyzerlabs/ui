@@ -4,12 +4,19 @@ import type { ComponentDoc } from './types.js';
 export const fileUploadDoc: ComponentDoc = {
 	importLine: 'import { FileUpload } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'name', type: 'string', default: '—', note: 'Required. Carried by the native input.' },
 		{
-			name: 'label',
+			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Always in the DOM; sr-only with hideLabel.'
+			note: 'Carried by the native input.'
+		},
+		{
+			name: 'label',
+			required: true,
+			type: 'string',
+			default: '—',
+			note: 'Always in the DOM; sr-only with hideLabel.'
 		},
 		{
 			name: 'files',

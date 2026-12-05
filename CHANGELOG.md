@@ -9,6 +9,17 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- **MCP server.** Coding agents can now look up one component at a time, search
+  the docs and check a color pairing through a Model Context Protocol (MCP)
+  server. The remote server is at `https://design.hyzer.sh/mcp`. The local
+  server (`npx -y @hyzer-labs/mcp`) answers for the version your project has
+  installed, and also validates generated Svelte. The Agents page has the
+  setup for Claude Code, claude.ai, Cursor, VS Code and Codex.
+- **`@hyzer-labs/ui/mcp-data.json`.** The reference data the local MCP server
+  reads from your installed package. The site serves the same file at
+  `/mcp-data.json`.
+- **Required props are marked.** The props tables in the docs and in
+  `llms-full` now flag each prop a component always needs.
 - **Subpath APIs in `llms-full`.** `llms-full.txt` and `llms-full.json` now
   document the functions, options and token objects of every subpath module
   (`config`, `tokens`, `motion`, `observers`, `input` and `utils`), each with

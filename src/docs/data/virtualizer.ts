@@ -4,12 +4,13 @@ import type { ComponentDoc } from './types.js';
 export const virtualizerDoc: ComponentDoc = {
 	importLine: 'import { Virtualizer } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'items', type: 'T[]', default: '—', note: 'Required.' },
+		{ name: 'items', required: true, type: 'T[]', default: '—' },
 		{
 			name: 'itemHeight',
+			required: true,
 			type: 'number | ((item: T, index: number) => number)',
 			default: '—',
-			note: 'Required. A fixed px height (uniform), or a per-item height function (known-variable). The estimate/seed when measure is true.'
+			note: 'A fixed px height (uniform), or a per-item height function (known-variable). The estimate/seed when measure is true.'
 		},
 		{
 			name: 'height',
@@ -31,9 +32,10 @@ export const virtualizerDoc: ComponentDoc = {
 		},
 		{
 			name: 'row',
+			required: true,
 			type: 'Snippet<[T, number]>',
 			default: '—',
-			note: 'Required. Renders one row — see the row snippet signature below.'
+			note: 'Renders one row — see the row snippet signature below.'
 		},
 		{ name: 'class', type: 'string', default: '—', note: 'Merged after the hz-virtualizer class.' }
 	],

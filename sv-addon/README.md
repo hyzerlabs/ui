@@ -35,6 +35,18 @@ Also import the optional utilities sheet. Default: `no`.
 Import the library's optional CSS reset. Default: `yes`. Answer no if you keep
 another reset, such as Tailwind Preflight. The two do the same job.
 
+### `mcp`
+
+Add the [hyzer MCP server](https://design.hyzer.sh/docs/agents) to your coding agent's
+project config. Choose any of `claude-code` (`.mcp.json`), `cursor`
+(`.cursor/mcp.json`) and `vscode` (`.vscode/mcp.json`). Default: none. The add-on
+adds a `hyzer` entry. It does not change other servers or an existing `hyzer` entry.
+If a file is not valid JSON, the add-on leaves it unchanged and warns you with its name.
+
+```shell
+npx sv add @hyzer-labs="mcp:claude-code,cursor"
+```
+
 ```shell
 npx sv add @hyzer-labs="config:yes+utilities:no+reset:no"
 ```

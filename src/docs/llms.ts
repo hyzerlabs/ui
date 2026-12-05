@@ -37,8 +37,9 @@ import * as input from '$lib/input';
 import * as utils from '$lib/utils';
 import type { PropRow } from './PropsTable.svelte';
 import type { TypeTable } from './DocPage.svelte';
-import { hooks, type ComponentHooks, type HookRow } from './hooks';
+import { hooks, type ComponentHooks } from './hooks';
 import { importSurface } from './agentRules';
+import { renderComponentSection, renderFoundationSection } from './llmsRender';
 import {
 	isSection,
 	isGrouped,
@@ -74,6 +75,8 @@ const INDEX_INTRO = [
 	'the token engine, motion helpers, observers, input, icons, utilities and types each have',
 	'their own subpath. See the Agents page for the conventions that keep generated',
 	'code correct.',
+	'',
+	`An MCP server serves this reference: ${SITE}/mcp (remote, latest release) or npx -y @hyzer-labs/mcp (local, matches your installed version and also checks generated Svelte).`,
 	'',
 	`Every component's props and styling hooks, and every subpath module's functions and options, in one file: ${SITE}/llms-full.txt`,
 	`The same reference as JSON, for keyed lookup rather than reading straight through: ${SITE}/llms-full.json`,
@@ -115,77 +118,24 @@ export function renderLlmsIndex(): string {
 	return parts.join('\n');
 }
 
-/**
- * One value in a markdown table cell: escapes `|` (union types are the common
- * case), collapses any newline or run of whitespace to a single space so a
- * multi-line note cannot break the row, and trims. Text outside tables (a
- * description, an a11y note) is never passed through this — that is where
- * multi-paragraph prose is legal.
- */
-function cell(value: string): string {
-	return value.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-}
-
-/** A sanitised cell, wrapped in backticks — for names, types, defaults, values. */
-function code(value: string): string {
-	return '`' + cell(value) + '`';
-}
-
-function propsTable(rows: PropRow[], firstHeader = 'Prop'): string[] {
-	const lines = [`| ${firstHeader} | Type | Default | Notes |`, '| --- | --- | --- | --- |'];
-	for (const row of rows) {
-		lines.push(
-			`| ${code(row.name)} | ${code(row.type)} | ${code(row.default)} | ${row.note ? cell(row.note) : ''} |`
-		);
-	}
-	return lines;
-}
-
-function hookTable(firstHeader: string, rows: HookRow[]): string[] {
-	const lines = [`| ${firstHeader} | Values | Notes |`, '| --- | --- | --- |'];
-	for (const row of rows) {
-		lines.push(`| ${code(row.name)} | ${code(row.values)} | ${cell(row.note)} |`);
-	}
-	return lines;
-}
-
-/** One component's section — every block whose source data is absent is omitted whole. */
-function componentSection(page: ManifestPage, doc: ComponentDoc): string[] {
-	const out: string[] = [
-		`### ${page.label}`,
-		'',
-		page.description,
-		'',
-		`Docs: ${SITE}${page.href}`,
-		'',
-		'```ts',
-		doc.importLine,
-		'```',
-		''
-	];
-
-	if (doc.props && doc.props.length > 0) {
-		out.push('#### Props', '', ...propsTable(doc.props), '');
-		if (doc.restNote !== false) out.push(doc.restNote ?? REST_NOTE_DEFAULT, '');
-		for (const type of doc.types ?? []) {
-			out.push(`#### ${type.name}`, '', ...propsTable(type.props), '');
-		}
-	}
-
-	const h = hooks[page.label];
-	if (h) {
-		out.push('#### Styling', '', `Root class: \`${h.root}\``, '');
-		if (h.warning) out.push(`> ${h.warning}`, '');
-		if (h.attrs && h.attrs.length > 0) out.push(...hookTable('Attribute', h.attrs), '');
-		if (h.props && h.props.length > 0) out.push(...hookTable('Custom property', h.props), '');
-		if (h.parts && h.parts.length > 0) out.push(...hookTable('Part', h.parts), '');
-	}
-
-	if (doc.a11yNote) {
-		out.push('#### Accessibility', '', doc.a11yNote, '');
-	}
-
-	return out;
+/** One component's JSON record — what the renderer and `/llms-full.json` both read. */
+function componentRecord(
+	page: ManifestPage,
+	doc: ComponentDoc,
+	group: string
+): LlmsFullJsonComponent {
+	return {
+		name: page.label,
+		group,
+		route: page.href,
+		description: page.description,
+		importLine: doc.importLine,
+		props: doc.props ?? [],
+		restNote: doc.restNote === false ? undefined : (doc.restNote ?? REST_NOTE_DEFAULT),
+		types: doc.types ?? [],
+		hooks: hooks[page.label],
+		a11yNote: doc.a11yNote
+	};
 }
 
 /** One documented component page inside one manifest group — the pairing both renderers walk. */
@@ -255,46 +205,20 @@ function foundationEntries(): FoundationWalkEntry[] {
 	);
 }
 
-const KIND_LABEL: Record<FoundationKind, string> = {
-	function: 'Function',
-	attachment: 'Attachment',
-	transition: 'Transition',
-	const: 'Constant',
-	class: 'Class'
-};
-
-function foundationSection(mod: FoundationModule): string[] {
-	const out: string[] = [
-		`## ${mod.subpath}`,
-		'',
-		mod.summary,
-		'',
-		'```ts',
-		`import { ${mod.entries.map((e) => e.name).join(', ')} } from '${mod.subpath}';`,
-		'```',
-		''
-	];
-	for (const { entry, signature } of foundationEntries().filter((f) => f.module === mod.subpath)) {
-		out.push(
-			`### ${entry.name}`,
-			'',
-			`${KIND_LABEL[entry.kind]}. Docs: ${SITE}${entry.route}`,
-			'',
-			'```ts',
+/** One module's records, in registry order. */
+function foundationRecords(mod: FoundationModule): LlmsFullJsonFoundationEntry[] {
+	return foundationEntries()
+		.filter((f) => f.module === mod.subpath)
+		.map(({ module, entry, signature }) => ({
+			name: entry.name,
+			module,
+			kind: entry.kind,
+			route: entry.route,
 			signature,
-			'```',
-			'',
-			entry.summary,
-			''
-		);
-		if (entry.params && entry.params.length > 0) {
-			out.push('#### Parameters', '', ...propsTable(entry.params, 'Name'), '');
-		}
-		for (const type of entry.types ?? []) {
-			out.push(`#### ${type.name}`, '', ...propsTable(type.props, 'Name'), '');
-		}
-	}
-	return out;
+			summary: entry.summary,
+			params: entry.params ?? [],
+			types: entry.types ?? []
+		}));
 }
 
 /** Foundation manifest pages no entry's route points at (CSS-only pages). */
@@ -332,11 +256,13 @@ export function renderLlmsFull(): string {
 	for (const group of componentGroups()) {
 		parts.push(`## ${group.label}`, '');
 		for (const { page, doc } of group.pages) {
-			parts.push(...componentSection(page, doc));
+			parts.push(...renderComponentSection(componentRecord(page, doc, group.label), SITE));
 		}
 	}
 
-	for (const mod of foundationModules) parts.push(...foundationSection(mod));
+	for (const mod of foundationModules) {
+		parts.push(...renderFoundationSection(mod.subpath, mod.summary, foundationRecords(mod), SITE));
+	}
 
 	const linkOnly = linkOnlyFoundationPages();
 	if (linkOnly.length > 0) {
@@ -399,31 +325,9 @@ export function buildLlmsFullJson(): LlmsFullJson {
 	const components: LlmsFullJsonComponent[] = [];
 	for (const group of componentGroups()) {
 		for (const { page, doc } of group.pages) {
-			components.push({
-				name: page.label,
-				group: group.label,
-				route: page.href,
-				description: page.description,
-				importLine: doc.importLine,
-				props: doc.props ?? [],
-				restNote: doc.restNote === false ? undefined : (doc.restNote ?? REST_NOTE_DEFAULT),
-				types: doc.types ?? [],
-				hooks: hooks[page.label],
-				a11yNote: doc.a11yNote
-			});
+			components.push(componentRecord(page, doc, group.label));
 		}
 	}
-	const foundation: LlmsFullJsonFoundationEntry[] = foundationEntries().map(
-		({ module, entry, signature }) => ({
-			name: entry.name,
-			module,
-			kind: entry.kind,
-			route: entry.route,
-			signature,
-			summary: entry.summary,
-			params: entry.params ?? [],
-			types: entry.types ?? []
-		})
-	);
+	const foundation = foundationModules.flatMap(foundationRecords);
 	return { site: SITE, imports: importSurface, components, foundation };
 }

@@ -6,9 +6,10 @@ export const dropdownDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'items',
+			required: true,
 			type: 'DropdownEntry[]',
 			default: '—',
-			note: 'Required. A DropdownEntry is either a DropdownItem or a DropdownSeparator, both below.'
+			note: 'A DropdownEntry is either a DropdownItem or a DropdownSeparator, both below.'
 		},
 		{
 			name: 'label',

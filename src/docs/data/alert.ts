@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const alertDoc: ComponentDoc = {
 	importLine: 'import { Alert } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'children', type: 'Snippet', default: '—', note: 'Required. The alert body.' },
+		{ name: 'children', required: true, type: 'Snippet', default: '—', note: 'The alert body.' },
 		{
 			name: 'title',
 			type: 'string | Snippet',

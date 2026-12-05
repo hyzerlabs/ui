@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const badgeDoc: ComponentDoc = {
 	importLine: 'import { Badge } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'children', type: 'Snippet', default: '—', note: 'Required. The badge content.' },
+		{ name: 'children', required: true, type: 'Snippet', default: '—', note: 'The badge content.' },
 		{
 			name: 'intent',
 			type: 'Intent',

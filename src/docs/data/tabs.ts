@@ -4,8 +4,14 @@ import type { ComponentDoc } from './types.js';
 export const tabsDoc: ComponentDoc = {
 	importLine: 'import { Tabs } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'items', type: 'TabItem[]', default: '—', note: 'Required. See TabItem below.' },
-		{ name: 'ariaLabel', type: 'string', default: '—', note: 'Required. Labels the tablist.' },
+		{ name: 'items', required: true, type: 'TabItem[]', default: '—', note: 'See TabItem below.' },
+		{
+			name: 'ariaLabel',
+			required: true,
+			type: 'string',
+			default: '—',
+			note: 'Labels the tablist.'
+		},
 		{ name: 'defaultTab', type: 'string', default: '—', note: 'ID of the initially active tab.' },
 		{ name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
 		{
@@ -16,9 +22,10 @@ export const tabsDoc: ComponentDoc = {
 		},
 		{
 			name: 'panel',
+			required: true,
 			type: 'Snippet<[TabItem]>',
 			default: '—',
-			note: 'Required. Renders each panel.'
+			note: 'Renders each panel.'
 		},
 		{ name: 'onChange', type: '(activeId: string) => void', default: '—' },
 		{ name: 'class', type: 'string', default: '—', note: 'Merged after the hz-tabs class.' }
