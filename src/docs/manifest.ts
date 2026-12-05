@@ -127,6 +127,12 @@ export const manifest: ManifestEntry[] = [
 					'Duration and easing tokens, plus the @hyzer-labs/ui/motion module: token-bridged transitions, easing evaluators, a scroll-reveal attachment, and a view-transition helper. All of it respects reduced-motion settings by default.'
 			},
 			{
+				label: 'Input',
+				href: '/docs/foundation/input',
+				description:
+					'@hyzer-labs/ui/input gives pointer, touch, pen, and keyboard one vocabulary: press, tap, drag, pinch, wheel, and named key actions. It delivers them as plain numbers through callbacks or a per-frame poll. It also ships camera2d and camera3d, DOM-free cameras that turn those events into pan, zoom toward the cursor, orbit, and recenter.'
+			},
+			{
 				label: 'Observers',
 				href: '/docs/foundation/observers',
 				description:

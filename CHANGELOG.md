@@ -5,6 +5,21 @@ All notable changes to `@hyzer-labs/ui` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`@hyzer-labs/ui/input`.** One input vocabulary for pointer, touch, pen and
+  keyboard. `controls` is a Svelte attachment that tells a tap from a drag,
+  treats pinch and wheel as zoom, maps keys to named actions, and hands your
+  code plain numbers through callbacks or a per-frame poll. `camera2d` and
+  `camera3d` are DOM-free cameras that turn those events into pan, zoom
+  toward the cursor, orbit and recenter. See the new Input page in the docs.
+
+### Changed
+
+- **Carousel's drag is now built on `controls`.** There is no behavior change.
+
 ## [0.8.0] — 2026-08-12
 
 Write your colors however CSS lets you write them. The contrast report and

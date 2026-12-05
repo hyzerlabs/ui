@@ -23,6 +23,7 @@ export const importSurface = [
 	"import { defineConfig } from '@hyzer-labs/ui/config';        // token engine",
 	"import { reveal, fade } from '@hyzer-labs/ui/motion';        // motion",
 	"import { intersect } from '@hyzer-labs/ui/observers';        // observers",
+	"import { controls, camera2d } from '@hyzer-labs/ui/input';   // pointer, touch, keys, cameras",
 	"import IconSearch from '@hyzer-labs/ui/icons/search';        // one glyph at a time",
 	"import { contrastRatio } from '@hyzer-labs/ui/utils';        // utilities",
 	"import type { Intent } from '@hyzer-labs/ui/types';          // types",

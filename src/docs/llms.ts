@@ -41,7 +41,7 @@ const INDEX_INTRO = [
 	'> WCAG AA; named themes scope to any element, not just the document root.',
 	'',
 	'Install with `pnpm add @hyzer-labs/ui`. Components import from the package root;',
-	'the token engine, motion helpers, observers, icons, utilities and types each have',
+	'the token engine, motion helpers, observers, input, icons, utilities and types each have',
 	'their own subpath. See the Agents page for the conventions that keep generated',
 	'code correct.',
 	'',

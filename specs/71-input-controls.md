@@ -474,7 +474,9 @@ C7 exactly, plus:
 
 ### R8. Poll
 
-C8 exactly. `take()` returns a fresh object each call, and its arrays and
+C8, plus `zoomX` and `zoomY`: the position of the last zoom in the frame
+(0.5 when none), so `camera.apply()` can zoom toward the cursor. `take()`
+returns a fresh object each call, and its arrays and
 sets belong to the caller. `pointer`, `held`, `dragging` and `altdragging`
 are live and read-only.
 
@@ -527,6 +529,7 @@ Shared options:
 | `snapHome` | `false` | C10 |
 | `bounds` | none | C10, ground rectangle for `target` |
 | `dragPan` | `true` | C10. `false` leaves one-finger drag to the app. |
+| `doubletapRecenter` | `true` | C10 mapping. Turning on double-tap delays every `tap` by 300 ms (C4.8), so apps that act on `tap` (place, select) set it to `false`. |
 | `zoomStep`, `panStep` | `1.25`, `0.1` | Key and button steps (C10 mapping) |
 
 `controls()` warns in dev (once) when `dragPan` is on and `extra.keys` maps
@@ -591,8 +594,12 @@ axis bookkeeping) are replaced by one `controls()`:
 - Rubber band, flick speed, wrap and rail behavior are Carousel's and stay
   there.
 
-No behavior change. `Carousel.svelte.spec.ts` passes without edits to its
-assertions. Tests that reach into removed internals may be rewritten to
+- A second finger landing mid-drag ends the drag (C4.4). Carousel then
+  settles without changing slide, as close as the contract allows to its
+  old behavior of ignoring the second finger.
+
+Otherwise no behavior change. `Carousel.svelte.spec.ts` passes without edits
+to its assertions. Tests that reach into removed internals may be rewritten to
 drive the same behavior through events.
 
 ### R17. Docs page
@@ -630,7 +637,8 @@ Carousel's drag is now built on it, with no behavior change.
 | Second finger lands mid-drag | `dragend` with velocity, then two-finger gestures. No `tap` after. |
 | Pinch, then one finger lifts and the other keeps moving | Nothing fires until it lifts. |
 | Three fingers | Only the first two count. |
-| Right-click with no `context` callback | Native context menu shows. No event. |
+| Right-click with no `context` callback and `altdrag` off | Native context menu shows. No event. |
+| Right-click with `altdrag` on (e.g. a 3D camera) | Native context menu suppressed, so a right-drag orbit doesn't open it. Docs say so. |
 | Right-button drag with no `altdrag` enabled | Nothing fires. Native behavior. |
 | Shift + click (no movement) | `tap`, as a plain click. Shift only matters once a drag starts. |
 | Double-tap enabled, single tap | `tap` fires 300 ms late. `press` was immediate. |
@@ -646,7 +654,7 @@ Carousel's drag is now built on it, with no behavior change.
 | Server render | `controls()` and cameras construct; `attach` returns a no-op. |
 | `camera3d.groundAt` above the horizon | `null`. `zoomToward` and `pan` at that point do nothing. |
 | `zoomToward` past `zoomMax` | Clamped. The point under the cursor still stays put up to the clamp. |
-| `snapHome`, zoom reaches `zoomMin` | View equals `home()` exactly, with no easing. |
+| `snapHome`, zoom reaches `zoomMin` | `target` (and `yaw`/`pitch`) reset to home exactly, with no easing; `zoom` stays at `zoomMin`. With `zoomMin: 1` (the advised setting) this equals `home()`. |
 | `pan` with `bounds` | `target` clamps; the ground stops following the cursor at the edge. |
 | `orbit` past `maxPitch` | Clamped. |
 | `home()` while a drag is moving the camera | The drag cancels the animation (R15). |

@@ -59,6 +59,10 @@
 			"svelte": "./dist/icons/generated/*.svelte",
 			"default": "./dist/icons/generated/*.svelte"
 		},
+		"./input": {
+			"types": "./dist/input/index.d.ts",
+			"default": "./dist/input/index.js"
+		},
 		"./motion": {
 			"types": "./dist/motion/index.d.ts",
 			"default": "./dist/motion/index.js"
