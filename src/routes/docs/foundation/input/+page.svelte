@@ -1,10 +1,21 @@
 <script lang="ts">
-	import { Alert, Button, CodeBlock, Slider } from '$lib';
-	import { controls, camera2d } from '$lib/input';
+	import { Alert, Button, CodeBlock } from '$lib';
+	import { controls, camera2d, camera3d, type Camera, type Camera3D } from '$lib/input';
 	import { resize } from '$lib/observers';
 	import Example from '../../../../docs/Example.svelte';
 	import DocIntro from '../../../../docs/DocIntro.svelte';
 	import IconInfo from '$lib/icons/generated/info.svelte';
+	import IconPlus from '$lib/icons/generated/plus.svelte';
+	import IconMinus from '$lib/icons/generated/minus.svelte';
+	import IconHome from '$lib/icons/generated/locate-fixed.svelte';
+	import IconLeft from '$lib/icons/generated/arrow-left.svelte';
+	import IconRight from '$lib/icons/generated/arrow-right.svelte';
+	import IconUp from '$lib/icons/generated/arrow-up.svelte';
+	import IconDown from '$lib/icons/generated/arrow-down.svelte';
+	import IconRotateLeft from '$lib/icons/generated/rotate-ccw.svelte';
+	import IconRotateRight from '$lib/icons/generated/rotate-cw.svelte';
+	import IconTiltUp from '$lib/icons/generated/chevrons-up.svelte';
+	import IconTiltDown from '$lib/icons/generated/chevrons-down.svelte';
 
 	// -------------------------------------------------------------------------
 	// Lifecycle: code only.
@@ -32,24 +43,22 @@
 	// Live 2D camera demo.
 	// -------------------------------------------------------------------------
 	let canvas = $state<HTMLCanvasElement | null>(null);
-	// The slider's value, kept in step with the camera in both directions.
-	let zoomValue = $state(1);
 
-	const cam = camera2d({
-		onchange: () => {
-			zoomValue = cam.zoom;
-			draw();
-		}
-	});
-
-	$effect(() => {
-		if (zoomValue !== cam.zoom) cam.zoom = zoomValue;
-	});
+	const cam = camera2d({ onchange: () => draw() });
 
 	// One step of a pan button: the same fraction of the view as the arrow keys.
-	function nudge(dx: number, dy: number) {
-		cam.pan([0.5, 0.5], [0.5 + dx * 0.1, 0.5 + dy * 0.1]);
-	}
+	const nudge = (c: Camera, dx: number, dy: number) =>
+		c.pan([0.5, 0.5], [0.5 + dx * 0.1, 0.5 + dy * 0.1]);
+
+	// Size the canvas buffer for the screen and tell the camera the CSS size.
+	const fit = (c: Camera) => (entry: ResizeObserverEntry) => {
+		const el = entry.target as HTMLCanvasElement;
+		const dpr = window.devicePixelRatio || 1;
+		const { width, height } = entry.contentRect;
+		el.width = Math.round(width * dpr);
+		el.height = Math.round(height * dpr);
+		c.viewport(width, height);
+	};
 
 	const canvasInput = controls(
 		cam.controls({
@@ -117,15 +126,6 @@
 		}
 	}
 
-	function onCanvasResize(entry: ResizeObserverEntry) {
-		const el = entry.target as HTMLCanvasElement;
-		const dpr = window.devicePixelRatio || 1;
-		const { width, height } = entry.contentRect;
-		el.width = Math.round(width * dpr);
-		el.height = Math.round(height * dpr);
-		cam.viewport(width, height);
-	}
-
 	const cameraCode = [
 		"import { controls, camera2d } from '@hyzer-labs/ui/input';",
 		"import { resize } from '@hyzer-labs/ui/observers';",
@@ -164,32 +164,28 @@
 		'\t// ...draw in ground units',
 		'}',
 		'',
-		'// Keep the slider and the camera in step.',
-		'let zoomValue = $state(1);',
-		'$effect(() => {',
-		'\tif (zoomValue !== cam.zoom) cam.zoom = zoomValue;',
-		'});',
-		'// In the camera options: onchange: () => { zoomValue = cam.zoom; draw(); }',
-		'',
-		'<p id="camera-help">Click the canvas, then use + and - to zoom, the arrow keys to pan, and 0 to reset.</p>',
-		'<div',
-		'\trole="group"',
-		'\taria-label="Pannable grid with four labeled squares"',
-		'\taria-describedby="camera-help"',
-		'\t{@attach input.attach}',
-		'>',
-		'\t<canvas aria-hidden="true" {@attach resize(onResize)}></canvas>',
-		'</div>',
-		'',
-		'<Button onclick={() => cam.zoomToward(1.25, 0.5, 0.5)}>Zoom in</Button>',
-		'<Button onclick={() => cam.zoomToward(1 / 1.25, 0.5, 0.5)}>Zoom out</Button>',
-		'<Button onclick={() => cam.home()}>Reset view</Button>',
-		'<Slider name="zoom" label="Zoom" min={0.25} max={4} step={0.01} showInput={false} bind:value={zoomValue} />',
-		'<div role="group" aria-label="Pan">',
-		'\t<Button onclick={() => cam.pan([0.5, 0.5], [0.6, 0.5])}>Pan left</Button>',
-		'\t<Button onclick={() => cam.pan([0.5, 0.5], [0.4, 0.5])}>Pan right</Button>',
-		'\t<Button onclick={() => cam.pan([0.5, 0.5], [0.5, 0.6])}>Pan up</Button>',
-		'\t<Button onclick={() => cam.pan([0.5, 0.5], [0.5, 0.4])}>Pan down</Button>',
+		'<!-- .map { position: relative } and .map-zoom, .map-pan { position: absolute } -->',
+		'<div class="map">',
+		'\t<div',
+		'\t\trole="group"',
+		'\t\taria-label="Pannable grid with four labeled squares"',
+		'\t\taria-describedby="camera-help"',
+		'\t\t{@attach input.attach}',
+		'\t>',
+		'\t\t<canvas aria-hidden="true" {@attach resize(onResize)}></canvas>',
+		'\t</div>',
+		'\t<!-- The buttons sit over the canvas but outside the controlled element, so pressing one never pans it. -->',
+		'\t<div class="map-zoom" role="group" aria-label="Zoom">',
+		'\t\t<Button ariaLabel="Zoom in" onclick={() => cam.zoomToward(1.25, 0.5, 0.5)}>…</Button>',
+		'\t\t<Button ariaLabel="Zoom out" onclick={() => cam.zoomToward(1 / 1.25, 0.5, 0.5)}>…</Button>',
+		'\t\t<Button ariaLabel="Reset view" onclick={() => cam.home()}>…</Button>',
+		'\t</div>',
+		'\t<div class="map-pan" role="group" aria-label="Pan">',
+		'\t\t<Button ariaLabel="Pan up" onclick={() => cam.pan([0.5, 0.5], [0.5, 0.6])}>…</Button>',
+		'\t\t<Button ariaLabel="Pan left" onclick={() => cam.pan([0.5, 0.5], [0.6, 0.5])}>…</Button>',
+		'\t\t<Button ariaLabel="Pan right" onclick={() => cam.pan([0.5, 0.5], [0.4, 0.5])}>…</Button>',
+		'\t\t<Button ariaLabel="Pan down" onclick={() => cam.pan([0.5, 0.5], [0.5, 0.4])}>…</Button>',
+		'\t</div>',
 		'</div>'
 	].join('\n');
 
@@ -306,34 +302,269 @@
 		'}'
 	].join('\n');
 
+	// -------------------------------------------------------------------------
+	// Live 3D camera demo, drawn with a 2D canvas so it needs no 3D library.
+	// -------------------------------------------------------------------------
+	type Vec3 = [number, number, number];
+	let canvas3d = $state<HTMLCanvasElement | null>(null);
+
+	const cam3 = camera3d({
+		home: { target: [0, 0], distance: 26, yaw: 30, pitch: 40 },
+		zoomMin: 0.5,
+		zoomMax: 3,
+		bounds: { min: [-10, -10], max: [10, 10] },
+		onchange: () => draw3d()
+	});
+
+	const input3d = controls(
+		cam3.controls({
+			keyTarget: 'element',
+			keys: {
+				Equal: 'zoom-in',
+				NumpadAdd: 'zoom-in',
+				Minus: 'zoom-out',
+				NumpadSubtract: 'zoom-out',
+				ArrowLeft: 'pan-left',
+				ArrowRight: 'pan-right',
+				ArrowUp: 'pan-up',
+				ArrowDown: 'pan-down',
+				BracketLeft: 'rotate-left',
+				BracketRight: 'rotate-right',
+				PageUp: 'tilt-up',
+				PageDown: 'tilt-down',
+				Digit0: 'home'
+			}
+		})
+	);
+
+	const TURN = Math.PI / 12; // 15 degrees, the same step as the keys
+	const PILLARS: [number, number, number, string][] = [
+		[0, 0, 4, 'A'],
+		[6, -4, 2, 'B'],
+		[-6, 3, 3, 'C'],
+		[5, 6, 5, 'D']
+	];
+
+	function draw3d() {
+		const el = canvas3d;
+		const ctx = el?.getContext('2d');
+		if (!el || !ctx) return;
+		const dpr = window.devicePixelRatio || 1;
+		const w = el.clientWidth;
+		const h = el.clientHeight;
+		const style = getComputedStyle(el);
+		const accent = style.getPropertyValue('--hz-intent-primary').trim() || '#2563eb';
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, w, h);
+
+		// screenAt returns null behind the camera, so draw each line in short pieces.
+		// A line that passes behind the camera then loses only those pieces.
+		const line = (a: Vec3, b: Vec3, pieces = 1) => {
+			for (let i = 0; i < pieces; i++) {
+				const t0 = i / pieces;
+				const t1 = (i + 1) / pieces;
+				const p = cam3.screenAt([
+					a[0] + (b[0] - a[0]) * t0,
+					a[1] + (b[1] - a[1]) * t0,
+					a[2] + (b[2] - a[2]) * t0
+				]);
+				const q = cam3.screenAt([
+					a[0] + (b[0] - a[0]) * t1,
+					a[1] + (b[1] - a[1]) * t1,
+					a[2] + (b[2] - a[2]) * t1
+				]);
+				if (!p || !q) continue;
+				ctx.moveTo(p[0] * w, p[1] * h);
+				ctx.lineTo(q[0] * w, q[1] * h);
+			}
+		};
+
+		ctx.strokeStyle = style.color;
+		ctx.lineWidth = 1;
+		ctx.globalAlpha = 0.25;
+		ctx.beginPath();
+		for (let i = -10; i <= 10; i += 2) {
+			line([i, 0, -10], [i, 0, 10], 10);
+			line([-10, 0, i], [10, 0, i], 10);
+		}
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+
+		ctx.strokeStyle = accent;
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		for (const [x, z, height] of PILLARS) {
+			const c = (dx: number, y: number, dz: number): Vec3 => [x + dx, y, z + dz];
+			for (const [dx, dz] of [
+				[-1, -1],
+				[1, -1],
+				[1, 1],
+				[-1, 1]
+			]) {
+				line(c(dx, 0, dz), c(dx, height, dz));
+			}
+			for (const y of [0, height]) {
+				line(c(-1, y, -1), c(1, y, -1));
+				line(c(1, y, -1), c(1, y, 1));
+				line(c(1, y, 1), c(-1, y, 1));
+				line(c(-1, y, 1), c(-1, y, -1));
+			}
+		}
+		ctx.stroke();
+
+		// Draw each label where its world point lands on screen.
+		ctx.fillStyle = style.color;
+		ctx.font = 'bold 16px sans-serif';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'bottom';
+		for (const [x, z, height, label] of PILLARS) {
+			const at = cam3.screenAt([x, height + 0.5, z]);
+			if (at) ctx.fillText(label, at[0] * w, at[1] * h);
+		}
+	}
+
 	const camera3dCode = [
 		"import { controls, camera3d } from '@hyzer-labs/ui/input';",
 		'',
 		'const cam = camera3d({',
-		'\thome: { target: [0, 0], distance: 30, yaw: 20, pitch: 55 },',
-		'\tzoomMin: 1,',
+		'\thome: { target: [0, 0], distance: 26, yaw: 30, pitch: 40 },',
+		'\tzoomMin: 0.5,',
 		'\tzoomMax: 3,',
-		'\tsnapHome: true,',
-		'\t// Keep the view over the map.',
-		'\tbounds: { min: [0, 0], max: [40, 30] }',
+		'\t// Keep the view over the board.',
+		'\tbounds: { min: [-10, -10], max: [10, 10] },',
+		'\tonchange: draw',
 		'});',
 		'',
-		'const input = controls(cam.controls({ keys }));',
+		'const input = controls(',
+		'\tcam.controls({',
+		"\t\tkeyTarget: 'element',",
+		'\t\tkeys: {',
+		"\t\t\tEqual: 'zoom-in',",
+		"\t\t\tNumpadAdd: 'zoom-in',",
+		"\t\t\tMinus: 'zoom-out',",
+		"\t\t\tNumpadSubtract: 'zoom-out',",
+		"\t\t\tArrowLeft: 'pan-left',",
+		"\t\t\tArrowRight: 'pan-right',",
+		"\t\t\tArrowUp: 'pan-up',",
+		"\t\t\tArrowDown: 'pan-down',",
+		"\t\t\tBracketLeft: 'rotate-left',",
+		"\t\t\tBracketRight: 'rotate-right',",
+		"\t\t\tPageUp: 'tilt-up',",
+		"\t\t\tPageDown: 'tilt-down',",
+		"\t\t\tDigit0: 'home'",
+		'\t\t}',
+		'\t})',
+		');',
 		'',
-		'// Call on mount and on resize, with the element size in CSS px.',
-		'cam.viewport(width, height);',
+		'function draw() {',
+		'\t// With a 3D library, hand it the numbers:',
+		'\t// renderer.lookAt(cam.eye(), cam.target(), cam.up, cam.fov);',
 		'',
-		'// Each frame, hand the numbers to your renderer.',
-		'renderer.lookAt(cam.eye(), cam.target(), cam.up, cam.fov);',
+		'\t// This demo projects each point itself with screenAt.',
+		'\t// Use the same call to place labels over objects in the scene.',
+		'\tconst at = cam.screenAt([x, y, z]); // [x, y] from 0 to 1, or null if the point is behind the camera',
+		'}',
 		'',
-		'// Put a label over a unit.',
-		'const at = cam.screenAt([unit.x, 0, unit.z]); // [x, y] in 0 to 1, or null behind the camera'
+		'// Buttons sit over the canvas, as in the 2D demo.',
+		'const TURN = Math.PI / 12; // 15 degrees, the same step as the keys',
+		'<Button ariaLabel="Turn left" onclick={() => cam.orbit(-TURN, 0)}>…</Button>',
+		'<Button ariaLabel="Turn right" onclick={() => cam.orbit(TURN, 0)}>…</Button>',
+		'<Button ariaLabel="Tilt up" onclick={() => cam.orbit(0, -TURN)}>…</Button>',
+		'<Button ariaLabel="Tilt down" onclick={() => cam.orbit(0, TURN)}>…</Button>'
 	].join('\n');
 </script>
 
 <svelte:head>
 	<title>Input — @hyzer-labs/ui</title>
 </svelte:head>
+
+<!-- A map-style view: the buttons sit over the canvas but outside the controlled
+     element, so pressing one never pans or zooms by accident. -->
+{#snippet mapView(
+	c: Camera,
+	attach: (node: HTMLElement) => () => void,
+	bind: (el: HTMLCanvasElement) => void,
+	label: string,
+	help: string,
+	/** A 3D camera also gets turn and tilt buttons. */
+	turnable?: Camera3D
+)}
+	<div class="map">
+		<div class="map-stage" role="group" aria-label={label} aria-describedby={help} {@attach attach}>
+			<canvas
+				class="map-canvas"
+				aria-hidden="true"
+				{@attach (el: HTMLCanvasElement) => bind(el)}
+				{@attach resize(fit(c))}
+			></canvas>
+		</div>
+		<div class="map-controls map-zoom" role="group" aria-label="Zoom">
+			<Button
+				size="sm"
+				variant="ghost"
+				ariaLabel="Zoom in"
+				onclick={() => c.zoomToward(1.25, 0.5, 0.5)}
+				>{#snippet iconStart()}<IconPlus />{/snippet}</Button
+			>
+			<Button
+				size="sm"
+				variant="ghost"
+				ariaLabel="Zoom out"
+				onclick={() => c.zoomToward(1 / 1.25, 0.5, 0.5)}
+				>{#snippet iconStart()}<IconMinus />{/snippet}</Button
+			>
+			<Button size="sm" variant="ghost" ariaLabel="Reset view" onclick={() => c.home()}
+				>{#snippet iconStart()}<IconHome />{/snippet}</Button
+			>
+		</div>
+		<div class="map-controls map-pan" role="group" aria-label="Pan">
+			<Button size="sm" variant="ghost" ariaLabel="Pan up" onclick={() => nudge(c, 0, 1)}
+				>{#snippet iconStart()}<IconUp />{/snippet}</Button
+			>
+			<Button size="sm" variant="ghost" ariaLabel="Pan left" onclick={() => nudge(c, 1, 0)}
+				>{#snippet iconStart()}<IconLeft />{/snippet}</Button
+			>
+			<Button size="sm" variant="ghost" ariaLabel="Pan right" onclick={() => nudge(c, -1, 0)}
+				>{#snippet iconStart()}<IconRight />{/snippet}</Button
+			>
+			<Button size="sm" variant="ghost" ariaLabel="Pan down" onclick={() => nudge(c, 0, -1)}
+				>{#snippet iconStart()}<IconDown />{/snippet}</Button
+			>
+		</div>
+		{#if turnable}
+			<div class="map-controls map-turn" role="group" aria-label="Turn and tilt">
+				<Button
+					size="sm"
+					variant="ghost"
+					ariaLabel="Turn left"
+					onclick={() => turnable.orbit(-TURN, 0)}
+					>{#snippet iconStart()}<IconRotateLeft />{/snippet}</Button
+				>
+				<Button
+					size="sm"
+					variant="ghost"
+					ariaLabel="Turn right"
+					onclick={() => turnable.orbit(TURN, 0)}
+					>{#snippet iconStart()}<IconRotateRight />{/snippet}</Button
+				>
+				<Button
+					size="sm"
+					variant="ghost"
+					ariaLabel="Tilt up"
+					onclick={() => turnable.orbit(0, -TURN)}
+					>{#snippet iconStart()}<IconTiltUp />{/snippet}</Button
+				>
+				<Button
+					size="sm"
+					variant="ghost"
+					ariaLabel="Tilt down"
+					onclick={() => turnable.orbit(0, TURN)}
+					>{#snippet iconStart()}<IconTiltDown />{/snippet}</Button
+				>
+			</div>
+		{/if}
+	</div>
+{/snippet}
 
 <DocIntro>
 	{#snippet lead()}
@@ -388,42 +619,13 @@
 		<kbd>0</kbd> to reset.
 	</p>
 	<Example code={cameraCode}>
-		<div class="camera-demo">
-			<div
-				class="camera-stage"
-				role="group"
-				aria-label="Pannable grid with four labeled squares"
-				aria-describedby="camera-help"
-				{@attach canvasInput.attach}
-			>
-				<canvas
-					bind:this={canvas}
-					class="camera-canvas"
-					aria-hidden="true"
-					{@attach resize(onCanvasResize)}
-				></canvas>
-			</div>
-			<div class="camera-bar">
-				<Button onclick={() => cam.zoomToward(1.25, 0.5, 0.5)}>Zoom in</Button>
-				<Button onclick={() => cam.zoomToward(1 / 1.25, 0.5, 0.5)}>Zoom out</Button>
-				<Button onclick={() => cam.home()}>Reset view</Button>
-			</div>
-			<Slider
-				name="zoom"
-				label="Zoom"
-				min={0.25}
-				max={4}
-				step={0.01}
-				showInput={false}
-				bind:value={zoomValue}
-			/>
-			<div class="camera-bar" role="group" aria-label="Pan">
-				<Button onclick={() => nudge(1, 0)}>Pan left</Button>
-				<Button onclick={() => nudge(-1, 0)}>Pan right</Button>
-				<Button onclick={() => nudge(0, 1)}>Pan up</Button>
-				<Button onclick={() => nudge(0, -1)}>Pan down</Button>
-			</div>
-		</div>
+		{@render mapView(
+			cam,
+			canvasInput.attach,
+			(el) => (canvas = el),
+			'Pannable grid with four labeled squares',
+			'camera-help'
+		)}
 	</Example>
 	<p class="tab-note">
 		The camera handles <code>doubletap</code> (to recenter), so taps wait 300 ms to see whether a
@@ -538,7 +740,21 @@
 		<code>null</code> above the horizon). <code>screenAt(point)</code> goes the other way, for labels
 		and health bars.
 	</p>
-	<CodeBlock code={camera3dCode} />
+	<p id="camera3d-help">
+		Try it below. Click or tab to the view first. Use <kbd>[</kbd> and <kbd>]</kbd> to turn, and
+		<kbd>Page Up</kbd>
+		and <kbd>Page Down</kbd> to tilt. The zoom, pan and reset keys are the same as in the 2D demo.
+	</p>
+	<Example code={camera3dCode}>
+		{@render mapView(
+			cam3,
+			input3d.attach,
+			(el) => (canvas3d = el),
+			'3D board with four labeled towers',
+			'camera3d-help',
+			cam3
+		)}
+	</Example>
 	<p class="tab-note">
 		Orbiting with a right-button drag suppresses the browser's context menu on the element.
 	</p>
@@ -560,8 +776,9 @@
 	<p>The rest is up to you, because the helper cannot add controls to your page:</p>
 	<ul class="note-list">
 		<li>
-			Pinch, twist and two-finger pan need a single-pointer alternative. Add on-screen buttons for
-			each gesture you use, or a zoom slider bound to <code>cam.zoom</code>, as the demo above does.
+			Pinch, twist and two-finger pan need an alternative that uses a single pointer, such as one
+			finger or a mouse. Add on-screen buttons for each gesture you use, as the camera demos above
+			do. A slider bound to <code>cam.zoom</code> also works for zoom.
 		</li>
 		<li>
 			Dragging needs an alternative that does not drag. For a camera, that is the
@@ -611,34 +828,69 @@
 		color: var(--hz-color-text-muted, #6b7280);
 	}
 
-	.camera-demo {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
+	.map {
+		position: relative;
 	}
 
-	.camera-stage {
+	.map-stage {
 		border: 1px solid var(--hz-color-border, #6b7280);
 		border-radius: var(--hz-radius-md, 0.5rem);
 		cursor: grab;
 		overflow: hidden;
 	}
 
-	.camera-stage:active {
+	.map-stage:active {
 		cursor: grabbing;
 	}
 
-	.camera-canvas {
+	.map-canvas {
 		display: block;
 		width: 100%;
-		height: 14rem;
+		height: 18rem;
 	}
 
-	.camera-bar {
+	.map-controls {
+		position: absolute;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
+		flex-direction: column;
+		padding: 0.25rem;
+		gap: 0.125rem;
+		background: var(--hz-color-surface, #ffffff);
+		border: 1px solid var(--hz-color-border, #6b7280);
+		border-radius: var(--hz-radius-md, 0.5rem);
+		/* Covers the gaps between buttons too. */
+		touch-action: manipulation;
+	}
+
+	.map-zoom {
+		inset-block-start: 0.5rem;
+		inset-inline-end: 0.5rem;
+	}
+
+	/* Up on top, left and right side by side, down below. */
+	.map-pan {
+		inset-block-end: 0.5rem;
+		inset-inline-start: 0.5rem;
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		grid-template-areas: 'up up' 'left right' 'down down';
+		justify-items: center;
+	}
+
+	.map-pan > :global(:nth-child(1)) {
+		grid-area: up;
+	}
+
+	.map-pan > :global(:nth-child(4)) {
+		grid-area: down;
+	}
+
+	/* Top left, so it never meets the pan pad on a narrow screen with large text. */
+	.map-turn {
+		inset-block-start: 0.5rem;
+		inset-inline-start: 0.5rem;
+		display: grid;
+		grid-template-columns: repeat(2, auto);
 	}
 
 	.log-demo {

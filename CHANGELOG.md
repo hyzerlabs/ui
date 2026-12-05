@@ -19,6 +19,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 ### Changed
 
 - **Carousel's drag is now built on `controls`.** There is no behavior change.
+- **Two quick taps on a Button no longer zoom the page on iOS.** The reference
+  theme and the terminal example theme now set `touch-action: manipulation` on
+  buttons, so two fast taps (such as pressing Zoom in twice) count as two clicks.
 
 ## [0.8.0] — 2026-08-12
 
