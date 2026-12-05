@@ -486,6 +486,8 @@
 	bind: (el: HTMLCanvasElement) => void,
 	label: string,
 	help: string,
+	/** Prefix for the button groups' names, so the two demos' groups differ. */
+	view: string,
 	/** A 3D camera also gets turn and tilt buttons. */
 	turnable?: Camera3D
 )}
@@ -498,7 +500,7 @@
 				{@attach resize(fit(c))}
 			></canvas>
 		</div>
-		<div class="map-controls map-zoom" role="group" aria-label="Zoom">
+		<div class="map-controls map-zoom" role="group" aria-label="{view} zoom">
 			<Button
 				size="sm"
 				variant="ghost"
@@ -517,7 +519,7 @@
 				>{#snippet iconStart()}<IconHome />{/snippet}</Button
 			>
 		</div>
-		<div class="map-controls map-pan" role="group" aria-label="Pan">
+		<div class="map-controls map-pan" role="group" aria-label="{view} pan">
 			<Button size="sm" variant="ghost" ariaLabel="Pan up" onclick={() => nudge(c, 0, 1)}
 				>{#snippet iconStart()}<IconUp />{/snippet}</Button
 			>
@@ -532,7 +534,7 @@
 			>
 		</div>
 		{#if turnable}
-			<div class="map-controls map-turn" role="group" aria-label="Turn and tilt">
+			<div class="map-controls map-turn" role="group" aria-label="{view} turn and tilt">
 				<Button
 					size="sm"
 					variant="ghost"
@@ -624,7 +626,8 @@
 			canvasInput.attach,
 			(el) => (canvas = el),
 			'Pannable grid with four labeled squares',
-			'camera-help'
+			'camera-help',
+			'2D'
 		)}
 	</Example>
 	<p class="tab-note">
@@ -752,6 +755,7 @@
 			(el) => (canvas3d = el),
 			'3D board with four labeled towers',
 			'camera3d-help',
+			'3D',
 			cam3
 		)}
 	</Example>
