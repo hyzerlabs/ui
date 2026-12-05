@@ -23,6 +23,7 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	touch-action: manipulation;
 	gap: 0.5em;
 	border: 1px solid var(--hz-button-accent);
 	border-radius: 0;

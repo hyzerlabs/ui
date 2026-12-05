@@ -330,6 +330,68 @@ describe('pointer drag', () => {
 		expect(onchange).not.toHaveBeenCalled();
 	});
 
+	it('a pointercancel mid-drag settles back without committing, even past half', async () => {
+		const onchange = vi.fn();
+		const { container } = render(Carousel, { ...base, onchange });
+		const vp = container.querySelector('.hz-carousel-viewport') as HTMLElement;
+		vp.style.width = '200px';
+		const { track } = parts(container);
+		pointer(track, 'pointerdown', 300);
+		pointer(track, 'pointermove', 100); // dx -200, past half
+		await tick();
+		expect(track.hasAttribute('data-dragging')).toBe(true);
+		pointer(track, 'pointercancel', 100);
+		await tick();
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+		expect(visibleText(container)).toBe('alpha');
+		expect(onchange).not.toHaveBeenCalled();
+	});
+
+	it('a second finger landing mid-drag settles back without committing, even past half', async () => {
+		const onchange = vi.fn();
+		const { container } = render(Carousel, { ...base, onchange });
+		const vp = container.querySelector('.hz-carousel-viewport') as HTMLElement;
+		vp.style.width = '200px';
+		const { track } = parts(container);
+		pointer(track, 'pointerdown', 300);
+		pointer(track, 'pointermove', 100); // dx -200, past half
+		track.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				pointerId: 2,
+				pointerType: 'touch',
+				clientX: 50,
+				clientY: 0,
+				bubbles: true,
+				cancelable: true
+			})
+		);
+		await tick();
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+		pointer(track, 'pointerup', 100);
+		await tick();
+		expect(visibleText(container)).toBe('alpha');
+		expect(onchange).not.toHaveBeenCalled();
+	});
+
+	it('a mouse press abandoned as vertical and released outside does not block the next drag', async () => {
+		const onchange = vi.fn();
+		const { container } = render(Carousel, { ...base, onchange });
+		const vp = container.querySelector('.hz-carousel-viewport') as HTMLElement;
+		vp.style.width = '200px';
+		const { track } = parts(container);
+		pointer(track, 'pointerdown', 300, 200, 'mouse');
+		pointer(track, 'pointermove', 298, 260, 'mouse'); // vertical: no capture
+		document.body.dispatchEvent(
+			new PointerEvent('pointerup', { pointerId: 1, pointerType: 'mouse', bubbles: true })
+		);
+		pointer(track, 'pointerdown', 300, 0, 'mouse');
+		pointer(track, 'pointermove', 100, 0, 'mouse');
+		pointer(track, 'pointerup', 100, 0, 'mouse');
+		await tick();
+		expect(visibleText(container)).toBe('beta');
+		expect(onchange).toHaveBeenCalledWith(1);
+	});
+
 	it('a mostly-vertical gesture does not drag (page scroll wins)', async () => {
 		const { container } = render(Carousel, base);
 		const { track } = parts(container);

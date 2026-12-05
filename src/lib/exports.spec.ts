@@ -225,6 +225,13 @@ describe('subpath exports', () => {
 		expect(typeof mod.announce).toBe('function');
 	});
 
+	it('$lib/input — exports controls and the two cameras (specs/71 R1)', async () => {
+		const mod = await import('$lib/input');
+		expect(typeof mod.controls).toBe('function');
+		expect(typeof mod.camera2d).toBe('function');
+		expect(typeof mod.camera3d).toBe('function');
+	});
+
 	it('$lib/utils — exports cx, uid, and the contrast utilities', async () => {
 		const mod = await import('$lib/utils');
 		expect(typeof mod.cx).toBe('function');
@@ -334,6 +341,8 @@ describe('package.json metadata', () => {
 		expect(exports['./motion']).toBeDefined();
 		// specs/48 R8 — the observers module's export-map key.
 		expect(exports['./observers']).toBeDefined();
+		// specs/71 R1 — the input module's export-map key.
+		expect(exports['./input']).toBeDefined();
 		expect(exports['./utils']).toBeDefined();
 		expect(exports['./types']).toBeDefined();
 		expect(exports['./theme']).toBeDefined();
