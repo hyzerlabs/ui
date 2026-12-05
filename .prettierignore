@@ -25,3 +25,6 @@ bun.lockb
 
 # Separate package with its own toolchain (see sv-addon/package.json)
 /sv-addon/
+
+# Build output of the separate MCP package
+/mcp/dist/

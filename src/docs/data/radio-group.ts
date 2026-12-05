@@ -6,21 +6,24 @@ export const radioGroupDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Shared by every radio in the group.'
+			note: 'Shared by every radio in the group.'
 		},
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Rendered as the fieldset legend; sr-only with hideLabel.'
+			note: 'Rendered as the fieldset legend; sr-only with hideLabel.'
 		},
 		{
 			name: 'options',
+			required: true,
 			type: 'FormOption[]',
 			default: '—',
-			note: 'Required. See FormOption below.'
+			note: 'See FormOption below.'
 		},
 		{ name: 'value', type: 'string', default: "''", note: 'Bindable. The selected option value.' },
 		{ name: 'orientation', type: "'horizontal' | 'vertical'", default: "'vertical'" },

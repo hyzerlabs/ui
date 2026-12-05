@@ -144,6 +144,7 @@ Live at [design.hyzer.sh](https://design.hyzer.sh).
 - [llms.txt](https://design.hyzer.sh/llms.txt) — the whole site, indexed for machines
 - [llms-full.txt](https://design.hyzer.sh/llms-full.txt) — every component's props, styling hooks, and accessibility notes in one file
 - [llms-full.json](https://design.hyzer.sh/llms-full.json) — the same reference as JSON, for keyed lookup
+- [MCP server](https://design.hyzer.sh/docs/agents#mcp-heading) — look up a component, search the docs, check contrast, and validate generated Svelte from your coding agent
 
 ## Contributing
 

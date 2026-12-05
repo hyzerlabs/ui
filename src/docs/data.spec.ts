@@ -14,6 +14,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { componentDocs } from './data/index.js';
 import { isSection, manifest, sectionPages } from './manifest';
 
@@ -113,6 +114,82 @@ describe('data/ — rows are well-formed', () => {
 			for (const link of doc.a11yLinks ?? []) {
 				if (!link.label.length) violations.push(`${name}: an a11yLink has no label`);
 				if (!link.href.length) violations.push(`${name}/${link.label}: no href`);
+			}
+		}
+		expect(violations).toEqual([]);
+	});
+});
+
+/**
+ * The names of every prop a component's `$props` type declares without `?`,
+ * read with the TypeScript checker from the script block of each .svelte
+ * file (the `Props` annotation on the `$props()` destructure, with `extends`
+ * and `$lib/types` resolved).
+ */
+function requiredPropsBySource(names: string[]): Map<string, Set<string>> {
+	const files = new Map<string, string>();
+	const annotations = new Map<string, string>();
+	for (const name of names) {
+		const src = componentSource(name);
+		const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
+		const annotation = /\}:\s*(\w+)\s*=\s*\$props\(\)/.exec(script)?.[1];
+		if (!annotation) {
+			throw new Error(`${name}: could not read the $props() type annotation from ${name}.svelte`);
+		}
+		const virtual = join(LIB, `__required_${name}.ts`);
+		// Surface the annotated type as an export the checker can look up by name.
+		files.set(virtual, `${script}\nexport type __Props = ${annotation};`);
+		annotations.set(name, virtual);
+	}
+	const options: ts.CompilerOptions = {
+		baseUrl: process.cwd(),
+		paths: { '$lib/*': ['src/lib/*'] },
+		moduleResolution: ts.ModuleResolutionKind.Bundler,
+		module: ts.ModuleKind.ESNext,
+		target: ts.ScriptTarget.ES2022,
+		skipLibCheck: true,
+		noEmit: true,
+		strict: true,
+		types: []
+	};
+	const host = ts.createCompilerHost(options);
+	const { fileExists, readFile, getSourceFile } = host;
+	host.fileExists = (f) => files.has(f) || fileExists(f);
+	host.readFile = (f) => files.get(f) ?? readFile(f);
+	host.getSourceFile = (f, lang, ...rest) =>
+		files.has(f) ? ts.createSourceFile(f, files.get(f)!, lang) : getSourceFile(f, lang, ...rest);
+	const program = ts.createProgram([...files.keys()], options, host);
+	const checker = program.getTypeChecker();
+	const out = new Map<string, Set<string>>();
+	for (const [name, virtual] of annotations) {
+		const sf = program.getSourceFile(virtual)!;
+		const alias = sf.statements.find(
+			(s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === '__Props'
+		)!;
+		const type = checker.getTypeAtLocation(alias.name);
+		const required = new Set<string>();
+		for (const prop of type.getProperties()) {
+			if (!(prop.flags & ts.SymbolFlags.Optional)) required.add(prop.name);
+		}
+		out.set(name, required);
+	}
+	return out;
+}
+
+describe('data/ — required flags match the props type (specs/73 R1b)', () => {
+	// Tooltip is an attachment and Icons are generated: neither has a $props type.
+	const names = Object.keys(componentDocs).filter((n) => n !== 'Tooltip' && n !== 'Icons');
+	const required = requiredPropsBySource(names);
+
+	it('a prop row sets `required` exactly when its props type has no `?`', () => {
+		const violations: string[] = [];
+		for (const name of names) {
+			const expected = required.get(name)!;
+			for (const row of componentDocs[name].props ?? []) {
+				const parts = row.name.split('/').map((n) => n.trim());
+				const isRequired = parts.every((p) => expected.has(p));
+				if (isRequired && !row.required) violations.push(`${name}/${row.name}: should be required`);
+				if (!isRequired && row.required) violations.push(`${name}/${row.name}: is not required`);
 			}
 		}
 		expect(violations).toEqual([]);

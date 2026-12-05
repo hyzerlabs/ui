@@ -4,12 +4,13 @@ import type { ComponentDoc } from './types.js';
 export const tableDoc: ComponentDoc = {
 	importLine: 'import { Table } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'items', type: 'T[]', default: '—', note: 'Required.' },
+		{ name: 'items', required: true, type: 'T[]', default: '—' },
 		{
 			name: 'columns',
+			required: true,
 			type: 'TableColumn<T>[]',
 			default: '—',
-			note: "Required. Each column's `key` is a property name on T — the default cell reads `row[key]`. See TableColumn below."
+			note: "Each column's `key` is a property name on T — the default cell reads `row[key]`. See TableColumn below."
 		},
 		{
 			name: 'caption',

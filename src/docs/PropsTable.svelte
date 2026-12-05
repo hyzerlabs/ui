@@ -10,6 +10,8 @@
 		note?: string;
 		/** Renders the note as a link (e.g. a shared-type's foundation page). */
 		noteHref?: string;
+		/** Always required: its `$props` type has no `?` and it has no default. */
+		required?: true;
 	}
 
 	interface Props {
@@ -23,7 +25,7 @@
 	// Dogfood (2026-07-22): docs tables render through the library's own
 	// Table component; the docs' flat look survives as the .docs-table
 	// override in docs.css — a live example of the theme-override pattern.
-	const hasNotes = $derived(props.some((p) => p.note));
+	const hasNotes = $derived(props.some((p) => p.note || p.required));
 	const columns = $derived.by((): TableColumn<PropRow>[] => {
 		const cols: TableColumn<PropRow>[] = [
 			{ key: 'name', header: 'Name' },
@@ -43,10 +45,9 @@
 			<code class="type">{row.type}</code>
 		{:else if column.key === 'default'}
 			<code>{row.default}</code>
-		{:else if row.noteHref}
-			<a href={row.noteHref}>{row.note ?? ''}</a>
 		{:else}
-			{row.note ?? ''}
+			{#if row.required}<strong class="required">Required.</strong>{/if}
+			{#if row.noteHref}<a href={row.noteHref}>{row.note ?? ''}</a>{:else}{row.note ?? ''}{/if}
 		{/if}
 	{/snippet}
 </Table>

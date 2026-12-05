@@ -91,3 +91,45 @@ jobs:
 
       - name: Tests
         run: pnpm test
+
+  mcp:
+    name: Build and test mcp
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      # The mcp package bundles a snapshot of the UI package's reference data,
+      # and its tests read it, so generate it from the repo root first.
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate reference data
+        run: pnpm run gen:mcp-data
+
+      - name: Install mcp dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: mcp
+
+      - name: Build
+        run: pnpm build
+        working-directory: mcp
+
+      - name: Type-check
+        run: pnpm check
+        working-directory: mcp
+
+      - name: Tests
+        run: pnpm test
+        working-directory: mcp
