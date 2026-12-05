@@ -6,6 +6,7 @@ export const headerDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'items',
+			required: true,
 			type: 'NavItem[]',
 			default: '—',
 			note: 'Navigation — rendered horizontally in the bar and vertically in the drawer. See Nav.'

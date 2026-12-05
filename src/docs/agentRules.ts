@@ -101,6 +101,7 @@ export function renderAgentsMd(): string {
 		`Machine-readable index of every page: ${SITE}/llms.txt`,
 		`Every component's props and styling hooks, and every subpath module's functions and options, in one file: ${SITE}/llms-full.txt`,
 		`The same reference as JSON, for keyed lookup: ${SITE}/llms-full.json`,
+		`MCP server for lookup: ${SITE}/mcp (remote, latest release), or \`npx -y @hyzer-labs/mcp\` (local, matches your installed version and adds Svelte validation)`,
 		'',
 		'## Imports',
 		'',

@@ -6,9 +6,10 @@ export const accordionDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'items',
+			required: true,
 			type: 'AccordionItem[]',
 			default: '—',
-			note: 'Required. See AccordionItem below.'
+			note: 'See AccordionItem below.'
 		},
 		{ name: 'type', type: "'single' | 'multiple'", default: "'single'" },
 		{ name: 'defaultOpen', type: 'string | string[]', default: '[]' },
@@ -21,9 +22,10 @@ export const accordionDoc: ComponentDoc = {
 		{ name: 'headingLevel', type: '2 | 3 | 4 | 5 | 6', default: '3' },
 		{
 			name: 'panel',
+			required: true,
 			type: 'Snippet<[AccordionItem]>',
 			default: '—',
-			note: 'Required. Renders each panel.'
+			note: 'Renders each panel.'
 		},
 		{
 			name: 'meta',

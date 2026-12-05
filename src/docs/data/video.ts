@@ -6,11 +6,18 @@ export const videoDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'src',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Native file URL, or a YouTube/Vimeo URL — the provider is detected and the right embed is built.'
+			note: 'Native file URL, or a YouTube/Vimeo URL — the provider is detected and the right embed is built.'
 		},
-		{ name: 'title', type: 'string', default: '—', note: 'Required for accessibility.' },
+		{
+			name: 'title',
+			required: true,
+			type: 'string',
+			default: '—',
+			note: 'Required for accessibility.'
+		},
 		{ name: 'aspectRatio', type: "'16/9' | '4/3' | '1/1' | '9/16'", default: "'16/9'" },
 		{
 			name: 'autoplay',

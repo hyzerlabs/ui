@@ -4,12 +4,13 @@ import type { ComponentDoc } from './types.js';
 export const toggleDoc: ComponentDoc = {
 	importLine: 'import { Toggle } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'name', type: 'string', default: '—', note: 'Required. Form field name.' },
+		{ name: 'name', required: true, type: 'string', default: '—', note: 'Form field name.' },
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Always in the DOM; sr-only with hideLabel.'
+			note: 'Always in the DOM; sr-only with hideLabel.'
 		},
 		{ name: 'checked', type: 'boolean', default: 'false', note: 'Bindable.' },
 		{ name: 'value', type: 'string', default: '—', note: 'Submitted value when on.' },

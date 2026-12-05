@@ -4,7 +4,13 @@ import type { ComponentDoc } from './types.js';
 export const blockquoteDoc: ComponentDoc = {
 	importLine: 'import { Blockquote } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'children', type: 'Snippet', default: '—', note: 'Required. The quoted content.' },
+		{
+			name: 'children',
+			required: true,
+			type: 'Snippet',
+			default: '—',
+			note: 'The quoted content.'
+		},
 		{
 			name: 'cite',
 			type: 'string | Snippet',

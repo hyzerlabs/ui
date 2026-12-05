@@ -6,15 +6,17 @@ export const rangeSliderDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Base name — the thumbs submit as {name}-min and {name}-max.'
+			note: 'Base name — the thumbs submit as {name}-min and {name}-max.'
 		},
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Rendered as the fieldset legend; sr-only with hideLabel.'
+			note: 'Rendered as the fieldset legend; sr-only with hideLabel.'
 		},
 		{ name: 'min', type: 'number', default: '0' },
 		{ name: 'max', type: 'number', default: '100' },

@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const navDoc: ComponentDoc = {
 	importLine: 'import { Nav } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'items', type: 'NavItem[]', default: '—', note: 'Required. See NavItem below.' },
+		{ name: 'items', required: true, type: 'NavItem[]', default: '—', note: 'See NavItem below.' },
 		{
 			name: 'orientation',
 			type: "'horizontal' | 'vertical'",

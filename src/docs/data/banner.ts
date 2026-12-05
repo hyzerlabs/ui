@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const bannerDoc: ComponentDoc = {
 	importLine: 'import { Banner } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'children', type: 'Snippet', default: '—', note: 'Required. The banner body.' },
+		{ name: 'children', required: true, type: 'Snippet', default: '—', note: 'The banner body.' },
 		{
 			name: 'intent',
 			type: 'Intent',

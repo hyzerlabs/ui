@@ -6,9 +6,10 @@ export const logoDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Names the mark for assistive technology, and is the visible text when no SVG is given.'
+			note: 'Names the mark for assistive technology, and is the visible text when no SVG is given.'
 		},
 		{
 			name: 'svg',

@@ -6,21 +6,24 @@ export const comboboxDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Repeated on every hidden input.'
+			note: 'Repeated on every hidden input.'
 		},
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Always in the DOM; sr-only with hideLabel.'
+			note: 'Always in the DOM; sr-only with hideLabel.'
 		},
 		{
 			name: 'options',
+			required: true,
 			type: 'FormOption[]',
 			default: '—',
-			note: 'Required. Flat, multi-select — see FormOption below.'
+			note: 'Flat, multi-select — see FormOption below.'
 		},
 		{
 			name: 'value',

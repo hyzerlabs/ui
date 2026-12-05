@@ -36,7 +36,7 @@ export const formDoc: ComponentDoc = {
 		},
 		{ name: 'novalidate', type: 'boolean', default: 'false' },
 		{ name: 'ariaLabel', type: 'string', default: '—', note: 'Names the form landmark.' },
-		{ name: 'children', type: 'Snippet', default: '—', note: 'Required. The form content.' },
+		{ name: 'children', required: true, type: 'Snippet', default: '—', note: 'The form content.' },
 		{
 			name: 'element',
 			type: 'HTMLFormElement',

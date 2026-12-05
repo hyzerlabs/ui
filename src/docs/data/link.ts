@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const linkDoc: ComponentDoc = {
 	importLine: 'import { Link } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'href', type: 'string', default: '—', note: 'Required.' },
+		{ name: 'href', required: true, type: 'string', default: '—' },
 		{ name: 'external', type: 'boolean', default: 'false' },
 		{
 			name: 'externalIcon',

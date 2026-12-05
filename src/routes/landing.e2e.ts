@@ -146,6 +146,20 @@ test.describe('search-index.json', () => {
 	});
 });
 
+/** The reference data behind the MCP servers. */
+test.describe('mcp-data.json', () => {
+	test('serves the reference data as JSON, with a version and the Button component', async ({
+		request
+	}) => {
+		const res = await request.get('/mcp-data.json');
+		expect(res.status()).toBe(200);
+		expect(res.headers()['content-type']).toContain('application/json');
+		const data = await res.json();
+		expect(typeof data.version).toBe('string');
+		expect(data.components.some((c: { name: string }) => c.name === 'Button')).toBe(true);
+	});
+});
+
 /** The five commitment cards deep-link into the Philosophy page; a renamed
  *  heading id there would silently strand them, so pin both halves. */
 test.describe('commitment cards', () => {
