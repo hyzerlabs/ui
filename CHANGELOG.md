@@ -9,6 +9,10 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- **Subpath APIs in `llms-full`.** `llms-full.txt` and `llms-full.json` now
+  document the functions, options and token objects of every subpath module
+  (`config`, `tokens`, `motion`, `observers`, `input` and `utils`), each with
+  its signature, a short summary and a link to its docs page.
 - **`@hyzer-labs/ui/input`.** One input vocabulary for pointer, touch, pen and
   keyboard. `controls` is a Svelte attachment that tells a tap from a drag,
   treats pinch and wheel as zoom, maps keys to named actions, and hands your

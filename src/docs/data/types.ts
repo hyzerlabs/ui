@@ -35,3 +35,29 @@ export interface ComponentDoc {
 /** The standard rest-forwarding sentence — DocPage and the llms endpoints share it. */
 export const REST_NOTE_DEFAULT =
 	'Anything not listed above is forwarded as an attribute to the root element (or the native control in form components). So id, data-*, aria-*, and event handlers just work.';
+
+export type FoundationKind = 'function' | 'attachment' | 'transition' | 'const' | 'class';
+
+/** One export of a runtime subpath module, written for consumers (llms-full). */
+export interface FoundationEntry {
+	/** Exactly the export name. */
+	name: string;
+	kind: FoundationKind;
+	/** Required for every kind except `const`, whose signature is derived from the live export. */
+	signature?: string;
+	/** One to three consumer-facing sentences. */
+	summary: string;
+	/** Href of the manifest page that covers it. */
+	route: string;
+	/** Positional parameters. */
+	params?: PropRow[];
+	/** Option objects and returned shapes, each named by its exported type. */
+	types?: TypeTable[];
+}
+
+export interface FoundationModule {
+	/** For example `@hyzer-labs/ui/motion`. */
+	subpath: string;
+	summary: string;
+	entries: FoundationEntry[];
+}

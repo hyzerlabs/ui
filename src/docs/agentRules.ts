@@ -21,6 +21,7 @@ export interface AgentRule {
 export const importSurface = [
 	"import { Button, Modal, Combobox } from '@hyzer-labs/ui';   // components",
 	"import { defineConfig } from '@hyzer-labs/ui/config';        // token engine",
+	"import { space } from '@hyzer-labs/ui/tokens';               // token values in JS",
 	"import { reveal, fade } from '@hyzer-labs/ui/motion';        // motion",
 	"import { intersect } from '@hyzer-labs/ui/observers';        // observers",
 	"import { controls, camera2d } from '@hyzer-labs/ui/input';   // pointer, touch, keys, cameras",
@@ -98,7 +99,7 @@ export function renderAgentsMd(): string {
 		'',
 		`Full documentation: ${SITE}/docs`,
 		`Machine-readable index of every page: ${SITE}/llms.txt`,
-		`Every component's props and styling hooks in one file: ${SITE}/llms-full.txt`,
+		`Every component's props and styling hooks, and every subpath module's functions and options, in one file: ${SITE}/llms-full.txt`,
 		`The same reference as JSON, for keyed lookup: ${SITE}/llms-full.json`,
 		'',
 		'## Imports',
