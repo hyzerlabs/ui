@@ -24,6 +24,7 @@ const REWRITES: [RegExp, string][] = [
 	// legitimately reach for.
 	[/(['"])\$lib\/motion\1/g, "'@hyzer-labs/ui/motion'"],
 	[/(['"])\$lib\/observers\1/g, "'@hyzer-labs/ui/observers'"],
+	[/(['"])\$lib\/input\1/g, "'@hyzer-labs/ui/input'"],
 	[/(['"])\$lib\1/g, "'@hyzer-labs/ui'"]
 ];
 

@@ -25,6 +25,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.5em;
+		/* Quick repeat taps (zoom in, zoom in) must not double-tap-zoom the page on iOS. */
+		touch-action: manipulation;
 		border: var(--hz-border-width-thin, 1px) solid transparent;
 		border-radius: var(--hz-radius-md, 0.5rem);
 		font-family: inherit;

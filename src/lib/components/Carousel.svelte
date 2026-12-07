@@ -2,6 +2,7 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { DEV } from 'esm-env';
 	import { cx } from '$lib/utils';
+	import { controls as inputControls } from '$lib/input';
 	import IconChevronLeft from '$lib/icons/generated/chevron-left.svelte';
 	import IconChevronRight from '$lib/icons/generated/chevron-right.svelte';
 	import Button from './Button.svelte';
@@ -196,17 +197,9 @@
 	let trackEl: HTMLDivElement | undefined;
 	let viewportEl: HTMLDivElement | undefined;
 
-	let pointerId: number | null = null;
-	let startX = 0;
-	let startY = 0;
-	let axis: 'undecided' | 'horizontal' | 'vertical' = 'undecided';
 	// Raw horizontal delta (undamped) — drives the release decision, while
 	// dragOffset (damped at the ends) drives only the visual.
 	let lastDx = 0;
-	// Did the gesture cross into a real drag? Gates click-through.
-	let dragged = false;
-	// Recent (x, time) samples for the release velocity.
-	let samples: { x: number; t: number }[] = [];
 
 	// Horizontal movement to commit to a drag; below it, the press is a click.
 	const DRAG_THRESHOLD = 8;
@@ -234,68 +227,28 @@
 		return layout === 'rail' ? viewportEl : trackEl;
 	}
 
-	function onpointerdown(e: PointerEvent) {
-		// Before every guard below: a touch pan is the case the drag path bows out
-		// of (it returns two lines down), and it still has to end a glide's wrap
-		// hold — the user is scrolling the rail themselves now.
-		endRailGlide();
-		if (!draggable || count <= 1) return;
-		// R6: rail's mouse drag never engages for touch/pen — the browser
-		// already pans and flings them, and capturing them would replace good
-		// native behavior with worse JS.
-		if (layout === 'rail' && e.pointerType !== 'mouse') return;
-		// Primary button only; touch/pen report button 0 too.
-		if (e.pointerType === 'mouse' && e.button !== 0) return;
-		pointerId = e.pointerId;
-		startX = e.clientX;
-		startY = e.clientY;
-		axis = 'undecided';
-		lastDx = 0;
-		dragged = false;
-		samples = [{ x: e.clientX, t: e.timeStamp }];
+	// The drag surface's width in px. The input helper reports deltas as a
+	// fraction of the element it is attached to.
+	function surfaceWidth(): number {
+		return dragSurfaceEl()?.getBoundingClientRect().width || 1;
 	}
 
-	function onpointermove(e: PointerEvent) {
-		if (pointerId !== e.pointerId) return;
-		const dx = e.clientX - startX;
-		const dy = e.clientY - startY;
+	function dragStart() {
+		lastDx = 0;
+		dragging = true;
+		if (layout === 'rail') railStartScrollLeft = viewportEl?.scrollLeft ?? 0;
+	}
 
-		if (axis === 'undecided') {
-			if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
-			// Whichever axis the gesture commits to first wins. Vertical means
-			// the page scrolls and we bow out; touch-action: pan-y makes the
-			// browser do this for touch, this covers mouse.
-			axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
-			if (axis === 'horizontal') {
-				dragging = true;
-				if (layout === 'rail') railStartScrollLeft = viewportEl?.scrollLeft ?? 0;
-				try {
-					dragSurfaceEl()?.setPointerCapture(pointerId);
-				} catch {
-					// No active pointer to capture (e.g. a synthetic event) — the
-					// drag still works, it just isn't captured outside the element.
-				}
-			} else {
-				pointerId = null;
-				return;
-			}
-		}
-		if (axis !== 'horizontal') return;
-
-		// We own the gesture now — stop text selection / native drag.
-		e.preventDefault();
-		dragged = true;
-		lastDx = dx;
-		samples.push({ x: e.clientX, t: e.timeStamp });
-		if (samples.length > 5) samples.shift();
+	function dragMove(dxFraction: number) {
+		lastDx += dxFraction * surfaceWidth();
 		if (layout === 'rail') {
 			// R6: 1:1 by the raw pointer delta, no rubber-band — the container's
 			// own overscroll handles the ends. scrollTo, not a scrollLeft
 			// assignment: grabbing the rail mid-glide has to cancel the chevron's
 			// smooth scroll, and only an explicit instant scroll does that.
-			viewportEl?.scrollTo({ left: railStartScrollLeft - dx, behavior: 'instant' });
+			viewportEl?.scrollTo({ left: railStartScrollLeft - lastDx, behavior: 'instant' });
 		} else {
-			dragOffset = resist(dx);
+			dragOffset = resist(lastDx);
 		}
 	}
 
@@ -309,29 +262,13 @@
 		return atStart || atEnd ? dx * RUBBER_BAND : dx;
 	}
 
-	function releaseVelocity(): number {
-		if (samples.length < 2) return 0;
-		const first = samples[0];
-		const last = samples[samples.length - 1];
-		const dt = last.t - first.t;
-		return dt > 0 ? (last.x - first.x) / dt : 0;
-	}
-
-	function endDrag(commit: boolean) {
-		if (pointerId != null) {
-			try {
-				dragSurfaceEl()?.releasePointerCapture(pointerId);
-			} catch {
-				// capture may already be gone (pointercancel) — ignore.
-			}
-		}
+	// `velocity` is the release speed in px/ms.
+	function endDrag(commit: boolean, velocity = 0) {
 		if (layout === 'rail') {
 			// R6: no JS momentum/inertia on release — clearing data-dragging
 			// re-enables scroll-snap (the viewport's :has() rule), and the
 			// browser settles to the nearest snap point (or free-scroll stays
 			// exactly where the finger left it) with no velocity/settle logic here.
-			pointerId = null;
-			axis = 'undecided';
 			dragging = false;
 			return;
 		}
@@ -341,7 +278,7 @@
 			// Decide from the raw pointer delta, not the damped visual offset, so a
 			// flick at a rubber-banding end still registers.
 			const passedHalf = Math.abs(lastDx) > viewportWidth() * 0.5;
-			const flicked = Math.abs(releaseVelocity()) > FLICK_VELOCITY;
+			const flicked = Math.abs(velocity) > FLICK_VELOCITY;
 			if ((passedHalf || flicked) && lastDx !== 0) {
 				// Step one neighbor and defer to go(): it clamps when loop is off and
 				// wraps when it's on, so drag loops exactly when the consumer opts in.
@@ -349,8 +286,6 @@
 				target = index + dir;
 			}
 		}
-		pointerId = null;
-		axis = 'undecided';
 		const kind = dir != null ? wrapKind(index, dir) : null;
 		if (kind) {
 			// Seamless: fold the drag's live (possibly rubber-banded) offset
@@ -366,34 +301,47 @@
 		}
 	}
 
-	function onpointerup(e: PointerEvent) {
-		if (pointerId !== e.pointerId) return;
-		endDrag(true);
-	}
-
-	function onpointercancel(e: PointerEvent) {
-		if (pointerId !== e.pointerId) return;
-		endDrag(false);
-	}
-
-	// Native drag-and-drop of slide content (images are draggable by default)
-	// would start its own ghost-drag on mousedown and cancel the pointer
-	// sequence — so a drag begun on an image wouldn't work. Suppress it while
-	// dragging is enabled; the drag still fires a click for non-dragged presses.
-	function onDragStart(e: DragEvent) {
-		if (draggable && count > 1) e.preventDefault();
-	}
-
-	// A press that turned into a drag must not also fire the click it lands on
-	// (e.g. a link inside a slide). Capture phase so it beats the target's own
-	// handler; one-shot, so a subsequent real click passes through.
-	function onclickcapture(e: MouseEvent) {
-		if (dragged) {
-			e.preventDefault();
-			e.stopPropagation();
-			dragged = false;
+	// One helper per layout: the rail leaves touch and pen to the browser's own
+	// pan and fling, which beat anything JS can do; single drags every pointer.
+	const dragOptions = {
+		axis: 'x' as const,
+		threshold: DRAG_THRESHOLD,
+		dragstart: dragStart,
+		drag: dragMove,
+		dragend: (_x: number, _y: number, vx: number) => {
+			// A second finger joining a drag ends it too, and that must not commit.
+			const multi = contacts.size > 1;
+			contacts.clear();
+			endDrag(!multi, (vx * surfaceWidth()) / 1000);
+		},
+		// The browser took the gesture (pointercancel): settle without committing.
+		cancel: () => {
+			contacts.clear();
+			if (dragging) endDrag(false);
 		}
-	}
+	};
+	// Pointers currently down on the surface, so a second contact can be told
+	// apart from the lift that ends a drag. Capture phase, so it runs before
+	// the helper reacts to the same event.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping only, never rendered
+	const contacts = new Set<number>();
+	const trackContactDown = (e: PointerEvent) => contacts.add(e.pointerId);
+	const trackContactUp = (e: PointerEvent) => contacts.delete(e.pointerId);
+	// Detaching mid-drag (a layout switch) fires no dragend, so drop the drag here.
+	const withReset = (attach: (node: HTMLElement) => () => void) => (node: HTMLElement) => {
+		const off = attach(node);
+		return () => {
+			off();
+			contacts.clear();
+			if (dragging) {
+				dragging = false;
+				dragOffset = 0;
+			}
+		};
+	};
+	// `drag` receives (dx, dy, x, y); dragMove only reads dx.
+	const railAttach = withReset(inputControls({ ...dragOptions, pointerTypes: ['mouse'] }).attach);
+	const singleAttach = withReset(inputControls(dragOptions).attach);
 
 	// translateX in one expression: rest position plus the live drag offset.
 	const trackTransform = $derived(`translateX(calc(-1 * ${index} * 100% + ${dragOffset}px))`);
@@ -890,10 +838,8 @@
 				: 'grab'
 			: undefined}
 		style:user-select={layout === 'rail' && draggable && count > 1 ? 'none' : undefined}
-		onpointerdown={layout === 'rail' ? onpointerdown : undefined}
-		onpointermove={layout === 'rail' ? onpointermove : undefined}
-		onpointerup={layout === 'rail' ? onpointerup : undefined}
-		onpointercancel={layout === 'rail' ? onpointercancel : undefined}
+		onpointerdown={layout === 'rail' ? endRailGlide : undefined}
+		{@attach layout === 'rail' && draggable && count > 1 ? railAttach : undefined}
 	>
 		<div
 			class="hz-carousel-track"
@@ -906,12 +852,10 @@
 				: undefined}
 			style:user-select={layout !== 'rail' && draggable && count > 1 ? 'none' : undefined}
 			data-dragging={dragging ? '' : undefined}
-			onpointerdown={layout === 'rail' ? undefined : onpointerdown}
-			onpointermove={layout === 'rail' ? undefined : onpointermove}
-			onpointerup={layout === 'rail' ? undefined : onpointerup}
-			onpointercancel={layout === 'rail' ? undefined : onpointercancel}
-			{onclickcapture}
-			ondragstart={onDragStart}
+			onpointerdowncapture={trackContactDown}
+			onpointerupcapture={trackContactUp}
+			onpointercancelcapture={trackContactUp}
+			{@attach layout !== 'rail' && draggable && count > 1 ? singleAttach : undefined}
 		>
 			{#if clone === 'start'}
 				<!-- Seamless: a clone of the last slide, prepended so a

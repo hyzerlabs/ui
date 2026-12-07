@@ -14,9 +14,27 @@
  * (`componentGroups()` below) rather than each re-deriving the component
  * list, so the markdown file and the JSON file can never index a different
  * set of components from one another.
+ *
+ * The foundation half (every runtime subpath module's functions, options and
+ * token objects) reads the curated records in `src/docs/data/foundation/`
+ * through `foundationEntries()`, the same one-walk rule. Those records are
+ * held to the live modules by `llms.spec.ts`: an undocumented export or a
+ * documented ghost fails the test.
  */
 import { componentDocs, type ComponentDoc } from './data/index.js';
-import { REST_NOTE_DEFAULT } from './data/types.js';
+import {
+	REST_NOTE_DEFAULT,
+	type FoundationEntry,
+	type FoundationKind,
+	type FoundationModule
+} from './data/types.js';
+import { foundationModules } from './data/foundation/index.js';
+import * as config from '$lib/config';
+import * as tokens from '$lib/tokens';
+import * as motion from '$lib/motion';
+import * as observers from '$lib/observers';
+import * as input from '$lib/input';
+import * as utils from '$lib/utils';
 import type { PropRow } from './PropsTable.svelte';
 import type { TypeTable } from './DocPage.svelte';
 import { hooks, type ComponentHooks, type HookRow } from './hooks';
@@ -32,6 +50,18 @@ import {
 
 export const SITE = 'https://design.hyzer.sh';
 
+export type { FoundationKind };
+
+/** Live namespaces behind each documented subpath, for derived `const` signatures. */
+const namespaces: Record<string, Record<string, unknown>> = {
+	'@hyzer-labs/ui/config': config,
+	'@hyzer-labs/ui/tokens': tokens,
+	'@hyzer-labs/ui/motion': motion,
+	'@hyzer-labs/ui/observers': observers,
+	'@hyzer-labs/ui/input': input,
+	'@hyzer-labs/ui/utils': utils
+};
+
 const INDEX_INTRO = [
 	'# @hyzer-labs/ui',
 	'',
@@ -41,11 +71,11 @@ const INDEX_INTRO = [
 	'> WCAG AA; named themes scope to any element, not just the document root.',
 	'',
 	'Install with `pnpm add @hyzer-labs/ui`. Components import from the package root;',
-	'the token engine, motion helpers, observers, icons, utilities and types each have',
+	'the token engine, motion helpers, observers, input, icons, utilities and types each have',
 	'their own subpath. See the Agents page for the conventions that keep generated',
 	'code correct.',
 	'',
-	`Every component's props and styling hooks in one file: ${SITE}/llms-full.txt`,
+	`Every component's props and styling hooks, and every subpath module's functions and options, in one file: ${SITE}/llms-full.txt`,
 	`The same reference as JSON, for keyed lookup rather than reading straight through: ${SITE}/llms-full.json`,
 	''
 ].join('\n');
@@ -101,8 +131,8 @@ function code(value: string): string {
 	return '`' + cell(value) + '`';
 }
 
-function propsTable(rows: PropRow[]): string[] {
-	const lines = ['| Prop | Type | Default | Notes |', '| --- | --- | --- | --- |'];
+function propsTable(rows: PropRow[], firstHeader = 'Prop'): string[] {
+	const lines = [`| ${firstHeader} | Type | Default | Notes |`, '| --- | --- | --- | --- |'];
 	for (const row of rows) {
 		lines.push(
 			`| ${code(row.name)} | ${code(row.type)} | ${code(row.default)} | ${row.note ? cell(row.note) : ''} |`
@@ -185,6 +215,96 @@ function componentGroups(): ComponentGroup[] {
 	}));
 }
 
+/** One foundation entry with its module and its signature resolved. */
+interface FoundationWalkEntry {
+	module: string;
+	moduleSummary: string;
+	entry: FoundationEntry;
+	signature: string;
+}
+
+/**
+ * A `const` export's signature, derived from the live value: a string prints
+ * its single-quoted value, a number its digits, an object lists its top-level keys.
+ * Values of objects are not printed: the names are what generated code needs.
+ */
+function constSignature(name: string, value: unknown): string {
+	if (value !== null && typeof value === 'object') {
+		return `const ${name}: { ${Object.keys(value).join(', ')} }`;
+	}
+	return `const ${name}: ${typeof value === 'string' ? `'${value}'` : String(value)}`;
+}
+
+/**
+ * Every foundation entry, module by module, in registry order, with its
+ * signature resolved (curated for functions, derived for consts).
+ * `renderLlmsFull()` and `buildLlmsFullJson()` both read this, so the two
+ * files cannot disagree.
+ */
+function foundationEntries(): FoundationWalkEntry[] {
+	return foundationModules.flatMap((mod) =>
+		mod.entries.map((entry) => ({
+			module: mod.subpath,
+			moduleSummary: mod.summary,
+			entry,
+			signature:
+				entry.kind === 'const'
+					? constSignature(entry.name, namespaces[mod.subpath]?.[entry.name])
+					: (entry.signature ?? '')
+		}))
+	);
+}
+
+const KIND_LABEL: Record<FoundationKind, string> = {
+	function: 'Function',
+	attachment: 'Attachment',
+	transition: 'Transition',
+	const: 'Constant',
+	class: 'Class'
+};
+
+function foundationSection(mod: FoundationModule): string[] {
+	const out: string[] = [
+		`## ${mod.subpath}`,
+		'',
+		mod.summary,
+		'',
+		'```ts',
+		`import { ${mod.entries.map((e) => e.name).join(', ')} } from '${mod.subpath}';`,
+		'```',
+		''
+	];
+	for (const { entry, signature } of foundationEntries().filter((f) => f.module === mod.subpath)) {
+		out.push(
+			`### ${entry.name}`,
+			'',
+			`${KIND_LABEL[entry.kind]}. Docs: ${SITE}${entry.route}`,
+			'',
+			'```ts',
+			signature,
+			'```',
+			'',
+			entry.summary,
+			''
+		);
+		if (entry.params && entry.params.length > 0) {
+			out.push('#### Parameters', '', ...propsTable(entry.params, 'Name'), '');
+		}
+		for (const type of entry.types ?? []) {
+			out.push(`#### ${type.name}`, '', ...propsTable(type.props, 'Name'), '');
+		}
+	}
+	return out;
+}
+
+/** Foundation manifest pages no entry's route points at (CSS-only pages). */
+function linkOnlyFoundationPages(): ManifestPage[] {
+	const used = new Set(foundationModules.flatMap((m) => m.entries.map((e) => e.route)));
+	const section = manifest.find((e) => isSection(e) && e.label === 'Foundation');
+	if (!section || !isSection(section)) return [];
+	return sectionPages(section).filter((p) => !used.has(p.href));
+}
+
 /**
  * The llms-full.txt companion: every component's props, styling hooks, and
  * accessibility notes, walked in manifest order (group by group, page by
@@ -193,9 +313,9 @@ function componentGroups(): ComponentGroup[] {
  */
 export function renderLlmsFull(): string {
 	const parts: string[] = [
-		'# @hyzer-labs/ui — full component reference',
+		'# @hyzer-labs/ui — full reference',
 		'',
-		"> Every component's props, styling hooks, and accessibility notes in one file.",
+		"> Every component's props, styling hooks and accessibility notes, and the functions and options of every subpath module, in one file.",
 		'> Generated from the same data that renders the documentation site.',
 		'',
 		`Index of every documentation page: ${SITE}/llms.txt`,
@@ -214,6 +334,13 @@ export function renderLlmsFull(): string {
 		for (const { page, doc } of group.pages) {
 			parts.push(...componentSection(page, doc));
 		}
+	}
+
+	for (const mod of foundationModules) parts.push(...foundationSection(mod));
+
+	const linkOnly = linkOnlyFoundationPages();
+	if (linkOnly.length > 0) {
+		parts.push('## Foundation pages without a JavaScript API', '', ...linkOnly.map(pageLink), '');
 	}
 
 	return parts.join('\n');
@@ -237,12 +364,28 @@ export interface LlmsFullJsonComponent {
 	a11yNote?: string;
 }
 
+/** The JSON companion's per-export record for the subpath modules. */
+export interface LlmsFullJsonFoundationEntry {
+	name: string;
+	/** For example `@hyzer-labs/ui/motion`. */
+	module: string;
+	kind: FoundationKind;
+	/** Site-relative, like components. */
+	route: string;
+	/** For a constant, the form derived from the live export. */
+	signature: string;
+	summary: string;
+	params: PropRow[];
+	types: TypeTable[];
+}
+
 /** The shape `/llms-full.json` serves. */
 export interface LlmsFullJson {
 	site: string;
 	/** The same import surface `## Imports` carries in llms-full.txt, verbatim. */
 	imports: string;
 	components: LlmsFullJsonComponent[];
+	foundation: LlmsFullJsonFoundationEntry[];
 }
 
 /**
@@ -270,5 +413,17 @@ export function buildLlmsFullJson(): LlmsFullJson {
 			});
 		}
 	}
-	return { site: SITE, imports: importSurface, components };
+	const foundation: LlmsFullJsonFoundationEntry[] = foundationEntries().map(
+		({ module, entry, signature }) => ({
+			name: entry.name,
+			module,
+			kind: entry.kind,
+			route: entry.route,
+			signature,
+			summary: entry.summary,
+			params: entry.params ?? [],
+			types: entry.types ?? []
+		})
+	);
+	return { site: SITE, imports: importSurface, components, foundation };
 }
