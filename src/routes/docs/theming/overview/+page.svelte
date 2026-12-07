@@ -218,6 +218,11 @@
 		</ul>
 
 		<p>
+			Wherever a component shows focus with a shadow or a tint, it also keeps a transparent outline.
+			Windows high contrast mode removes shadows and tints but still draws outlines, even
+			transparent ones, so focus stays visible there.
+		</p>
+		<p>
 			The default ring, the field rings and the <code>Card</code> outline follow the
 			<code>primary</code>
 			intent. Change <code>primary</code> and they all change with it.

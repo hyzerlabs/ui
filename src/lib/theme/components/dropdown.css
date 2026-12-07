@@ -39,6 +39,14 @@
 		outline: none;
 	}
 
+	/* Forced-colors mode drops the tint, so keyboard focus also carries a
+	 * transparent outline, which that mode paints. Inset so the menu's
+	 * overflow cannot clip it. */
+	.hz-dropdown-item:where(:focus-visible) {
+		outline: 2px solid transparent;
+		outline-offset: -2px;
+	}
+
 	.hz-dropdown-item .hz-dropdown-item-icon {
 		display: inline-flex;
 		flex-shrink: 0;

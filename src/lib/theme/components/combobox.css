@@ -81,9 +81,13 @@
 	}
 
 	/* the active (virtually focused) option — a background
-	 * change, not a hue-only signal. */
+	 * change, not a hue-only signal. Forced-colors mode drops the tint, so
+	 * the option also carries a transparent outline, which that mode paints.
+	 * Inset so the scrolling listbox cannot clip it. */
 	.hz-combobox-option[data-active] {
 		background-color: color-mix(in srgb, var(--hz-intent-primary, #2563eb) 12%, transparent);
+		outline: 2px solid transparent;
+		outline-offset: -2px;
 	}
 
 	/* the committed selection — non-color-only affordance

@@ -151,6 +151,9 @@
 	.hz-combobox-control:where(:focus-within),
 	.hz-file-control:where(:focus-within),
 	.hz-file-dropzone:where(:focus-within) {
+		/* The inner input has no outline, so this one shows focus in
+		 * forced-colors mode, where the border color and shadow are dropped. */
+		outline: 2px solid transparent;
 		border-color: var(--hz-intent-primary, #2563eb);
 		box-shadow: var(--hz-field-ring);
 	}
