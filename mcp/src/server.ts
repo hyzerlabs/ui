@@ -6,7 +6,9 @@
  */
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
-import pkg from '../package.json' with { type: 'json' };
+// No import attribute: Cloudflare Pages bundles functions with an esbuild
+// too old to parse `with { type: 'json' }`. Every consumer bundles this file.
+import pkg from '../package.json';
 import { versionNote, type DataSource, type McpData } from './data.js';
 import {
 	checkContrast,
