@@ -75,3 +75,13 @@
 	transform: translateX(calc(var(--hz-toggle-width) - var(--hz-toggle-height)));
 	background-color: var(--hz-color-surface, #0b0f0b);
 }
+
+/* Forced-colors mode (Windows high contrast) drops the cursor's background.
+ * Its border survives in a system color, so a border as thick as half the
+ * cursor fills it. */
+@media (forced-colors: active) {
+	.hz-theme-terminal .hz-field--toggle input.hz-toggle::before {
+		box-sizing: border-box;
+		border: calc((var(--hz-toggle-height) - 4px) / 2) solid;
+	}
+}

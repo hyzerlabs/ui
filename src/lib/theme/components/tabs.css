@@ -39,6 +39,15 @@
 			var(--hz-intent-primary, #2563eb);
 	}
 
+	/* Forced-colors mode (Windows high contrast) drops color and box-shadow,
+	 * so the active tab also gets an underline, which that mode keeps. */
+	@media (forced-colors: active) {
+		.hz-tabs-trigger:where([data-state='active']) {
+			text-decoration: underline 2px;
+			text-underline-offset: 0.3em;
+		}
+	}
+
 	.hz-tabs-trigger:where([data-disabled]) {
 		cursor: not-allowed;
 		opacity: 0.5;

@@ -439,6 +439,40 @@
 	}
 
 	/*
+	 * Forced-colors mode (Windows high contrast) drops background colors,
+	 * gradients and shadows, which is everything the sliders are drawn with.
+	 * Borders survive in a system color. The tracks get a
+	 * thin border. The thumbs, tick marks and RangeSlider fill get borders
+	 * thick enough to fill them. The single slider's gradient fill cannot be rebuilt this way, so
+	 * its thumb position alone shows the value there.
+	 */
+	@media (forced-colors: active) {
+		.hz-field--slider:not(.hz-field--slider-range) input.hz-slider,
+		.hz-field--slider-range .hz-slider-track::before {
+			border: 1px solid;
+		}
+
+		.hz-field--slider-range .hz-slider-track::after {
+			border: calc(var(--hz-slider-track-height) / 2) solid;
+		}
+
+		/* A tick is 2px across in either orientation, so a 1px border fills it. */
+		.hz-field--slider .hz-slider-tick {
+			border: 1px solid;
+		}
+
+		.hz-field--slider input.hz-slider::-webkit-slider-thumb {
+			box-sizing: border-box;
+			border: calc(var(--hz-slider-thumb-size) / 2) solid;
+		}
+
+		.hz-field--slider input.hz-slider::-moz-range-thumb {
+			box-sizing: border-box;
+			border: calc(var(--hz-slider-thumb-size) / 2) solid;
+		}
+	}
+
+	/*
 	 * Ticks (both components) — decorative marks under the track, positioned
 	 * by --hz-tick-pos with the same thumb-center correction as the fill.
 	 */
@@ -680,4 +714,22 @@
 
 .hz-field--toggle input.hz-toggle[data-state='on']::before {
 	transform: translateX(calc(var(--hz-toggle-width) - var(--hz-toggle-height)));
+}
+
+/* Forced-colors mode (Windows high contrast) drops the track and thumb
+ * backgrounds and the thumb's shadow, which would hide the whole switch.
+ * Borders survive in a system color: the track gets a thin one, and the
+ * thumb gets one thick enough to fill it. The thumb's position shows on or off.
+ * It moves in 1px to sit inside the track's border. */
+@media (forced-colors: active) {
+	.hz-field--toggle input.hz-toggle {
+		border: 1px solid;
+	}
+
+	.hz-field--toggle input.hz-toggle::before {
+		box-sizing: border-box;
+		top: 1px;
+		left: 1px;
+		border: calc((var(--hz-toggle-height) - 4px) / 2) solid;
+	}
 }

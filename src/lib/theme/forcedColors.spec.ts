@@ -44,3 +44,64 @@ describe('focus stays visible in forced-colors mode', () => {
 		);
 	});
 });
+
+/** Every `@media (forced-colors: active)` block in the file, joined, comments stripped. */
+function forcedColorsBlock(file: string): string {
+	const css = readFileSync(join(THEME, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const blocks: string[] = [];
+	let at = css.indexOf('@media (forced-colors: active)');
+	expect(at, `forced-colors block in ${file}`).toBeGreaterThan(-1);
+	while (at !== -1) {
+		let depth = 0;
+		let i = css.indexOf('{', at);
+		for (; i < css.length; i++) {
+			if (css[i] === '{') depth++;
+			else if (css[i] === '}' && --depth === 0) break;
+		}
+		blocks.push(css.slice(at, i + 1));
+		at = css.indexOf('@media (forced-colors: active)', i);
+	}
+	return blocks.join('\n');
+}
+
+describe('current and selected states stay visible in forced-colors mode', () => {
+	// Color, background and box-shadow are overridden there; an underline or a
+	// border is not, so each state adds one inside a forced-colors block.
+	it.each([
+		['tabs.css', ".hz-tabs-trigger:where([data-state='active'])", 'text-decoration: underline'],
+		['toc.css', ".hz-toc-link[aria-current='location']", 'text-decoration: underline'],
+		[
+			'link.css',
+			".hz-link:where([data-variant='nav'][aria-current])",
+			'text-decoration: underline'
+		],
+		[
+			'pagination.css',
+			'.hz-pagination :where(.hz-pagination-page[aria-current])',
+			'text-decoration: underline'
+		],
+		['carousel.css', '.hz-carousel :where(.hz-carousel-dot)', 'border: 1px solid'],
+		['carousel.css', '.hz-carousel :where(.hz-carousel-dot[data-active])', 'border-width:'],
+		['field.css', '.hz-field--slider input.hz-slider::-webkit-slider-thumb', 'border: calc('],
+		['field.css', '.hz-field--slider input.hz-slider::-moz-range-thumb', 'border: calc('],
+		['field.css', '.hz-field--slider-range .hz-slider-track::after', 'border: calc('],
+		['field.css', '.hz-field--slider .hz-slider-tick', 'border: 1px solid'],
+		['field.css', '.hz-field--toggle input.hz-toggle', 'border: 1px solid'],
+		['field.css', '.hz-field--toggle input.hz-toggle::before', 'border: calc('],
+		[
+			'../examples/terminal/components/toggle.css',
+			'.hz-theme-terminal .hz-field--toggle input.hz-toggle::before',
+			'border: calc('
+		],
+		[
+			'../examples/terminal/components/button.css',
+			'.hz-theme-terminal .hz-pagination-page[aria-current]',
+			'text-decoration: underline'
+		]
+	])('%s: %s', (file, selector, declaration) => {
+		const block = forcedColorsBlock(file);
+		const at = block.indexOf(selector + ' {');
+		expect(at, selector).toBeGreaterThan(-1);
+		expect(block.slice(at, block.indexOf('}', at))).toContain(declaration);
+	});
+});

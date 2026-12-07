@@ -173,6 +173,19 @@
 		scale: 1.25;
 	}
 
+	/* Forced-colors mode (Windows high contrast) drops background colors, which
+	 * would hide every dot. Borders survive in a system color, so each dot
+	 * becomes a ring, and the active dot's border is thick enough to fill it. */
+	@media (forced-colors: active) {
+		.hz-carousel :where(.hz-carousel-dot) {
+			border: 1px solid;
+		}
+
+		.hz-carousel :where(.hz-carousel-dot[data-active]) {
+			border-width: calc(var(--hz-carousel-dot-size, 0.5rem) / 2);
+		}
+	}
+
 	/* Rail: the scrollbar stays visible — slim and themed — rather than
 	 * hidden. It is a free affordance that more content exists and a free
 	 * mouse-drag path; no edge fade/mask competes with it. Scoped to the rail
