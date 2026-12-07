@@ -219,24 +219,45 @@ interface RecordMatch {
 }
 
 /**
- * A token's score against one field's text: `null` when the
- * field doesn't contain the token at all (the AND gate's failure case), the
- * base plus 40 when the token equals the field exactly (case-insensitively),
- * the base plus 20 when it starts the field or starts a word inside it
- * (preceded by a non-alphanumeric character), and the bare base for any
- * other substring position.
+ * Scores one token against one field's text. Returns:
+ * - the base plus 40 when the token equals the whole field (case-insensitive)
+ * - the base plus 20 when the token starts a word
+ * - the bare base for a match inside a word, in name fields only
+ * - `null` otherwise, which fails the AND gate
+ *
+ * A word starts at the start of the field, after a non-alphanumeric
+ * character, or at a camelCase hump (`mediaPosition` has a word at
+ * `position`). A token that begins with punctuation (`-accent`) counts as a
+ * word start wherever it matches.
+ *
+ * Names (page titles, props, hooks) are often compounds or lowercase event
+ * props (`Tooltip`, `onchange`), so a match inside them still counts, scored
+ * lower. Prose (descriptions, headings, breadcrumbs) needs a word start:
+ * "ring" must not find "steering".
  */
-function fieldScore(base: number, token: string, fieldValue: string): number | null {
+function fieldScore(
+	base: number,
+	token: string,
+	fieldValue: string,
+	isName: boolean
+): number | null {
 	const value = fieldValue.toLowerCase();
-	if (!value.includes(token)) return null;
 	if (value === token) return base + 40;
+	const anywhere = !/[a-z0-9]/.test(token[0]);
 	let index = value.indexOf(token);
+	if (index === -1) return null;
 	while (index !== -1) {
-		const before = index === 0 ? undefined : value[index - 1];
-		if (before === undefined || !/[a-z0-9]/.test(before)) return base + 20;
+		if (
+			anywhere ||
+			index === 0 ||
+			!/[a-z0-9]/.test(value[index - 1]) ||
+			/[a-z0-9][A-Z]/.test(fieldValue.slice(index - 1, index + 1))
+		) {
+			return base + 20;
+		}
 		index = value.indexOf(token, index + 1);
 	}
-	return base;
+	return isName ? base : null;
 }
 
 const LABEL_BASE = { page: 100, heading: 70 } as const;
@@ -275,7 +296,7 @@ function matchRecord(record: SearchRecord, tokens: string[]): RecordMatch | null
 		];
 		for (const [key, base, value] of scalars) {
 			if (value === undefined) continue;
-			const s = fieldScore(base, token, value);
+			const s = fieldScore(base, token, value, key === 'label' && record.kind === 'page');
 			if (s === null) continue;
 			matched = true;
 			fieldTotals[key] = (fieldTotals[key] ?? 0) + s;
@@ -289,7 +310,7 @@ function matchRecord(record: SearchRecord, tokens: string[]): RecordMatch | null
 			if (!map) entryTotals[key] = map = new Map();
 			let arrayBest = -1;
 			for (const entry of entries) {
-				const s = fieldScore(50, token, entry);
+				const s = fieldScore(50, token, entry, true);
 				if (s === null) continue;
 				matched = true;
 				map.set(entry, (map.get(entry) ?? 0) + s);
@@ -365,11 +386,11 @@ function toHit({ record, score, winningField, entryName }: RecordMatch): SearchH
 }
 
 /**
- * Ranks every record against a query: substring and word-boundary only, no
- * fuzzy matching. Every query token must match somewhere in a
- * record for it to appear at all. Results sort by score descending, ties
- * broken by index order — a stable sort over the index array, since matches
- * are collected in that order.
+ * Ranks every record against a query. Word-start matches score highest;
+ * matches inside a word count only in names (see fieldScore). There is no
+ * fuzzy matching. A record appears only if every query token matches
+ * somewhere in it. Results sort by score, highest first. Ties keep index
+ * order, because matches are collected in that order and the sort is stable.
  */
 export function searchDocs(index: SearchRecord[], query: string, limit = 20): SearchHit[] {
 	const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

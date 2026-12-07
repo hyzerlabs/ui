@@ -45,6 +45,15 @@
 	box-shadow: none;
 }
 
+/* Forced-colors mode (Windows high contrast) replaces the active tab's fill
+ * with a system color, so it also gets an underline, which that mode keeps. */
+@media (forced-colors: active) {
+	.hz-theme-terminal .hz-tabs-trigger[data-state='active'] {
+		text-decoration: underline 2px;
+		text-underline-offset: 0.3em;
+	}
+}
+
 .hz-theme-terminal .hz-tabs-trigger:focus-visible {
 	outline: 3px solid var(--hz-color-text, #33ff66);
 	outline-offset: -3px;

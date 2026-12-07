@@ -235,23 +235,37 @@ describe('searchDocs — anchors (Search-R6)', () => {
 	});
 });
 
-describe('searchDocs — word boundary beats mid-word (Search-R5)', () => {
-	// No docs description contains "gap" as a substring at all (it only shows
-	// up as the exact prop `gap` or the word-boundary hook `data-gap`) — "size"
-	// is the token with a genuine real-data mid-word case: Textarea's
-	// description says "configurable resize behavior", where "size" sits
-	// mid-word with no boundary, while many components document an exact
-	// `size` prop or a word-boundary hook like `--hz-logo-size`.
-	it('a word-boundary/exact hit outranks a hit whose only match is mid-word inside a description', () => {
+describe('searchDocs — word starts, and names inside words (Search-R5)', () => {
+	// Textarea's only "size" match is inside a word: its `resize` prop. A
+	// match inside a name still counts, scored below a word start, so
+	// Textarea is a hit but never the top one.
+	it('a match inside a name counts but ranks below a word-start match', () => {
 		const hits = searchDocs(index, 'size');
-		// Textarea's only "size" match is mid-word, inside "resize" — both in
-		// its description and in its `resize` prop (also mid-word) — so its
-		// hit reads "Textarea › resize", the higher of its two mid-word scores.
 		const textareaHit = hits.find((h) => h.record.label === 'Textarea')!;
-		const topHit = hits[0];
 		expect(textareaHit).toBeDefined();
-		expect(topHit.record.label).not.toBe('Textarea');
-		expect(topHit.score).toBeGreaterThan(textareaHit.score);
+		expect(hits[0].score).toBeGreaterThan(textareaHit.score);
+	});
+
+	it('compound names and lowercase event props match inside the word', () => {
+		expect(searchDocs(index, 'tip').some((h) => h.label === 'Tooltip')).toBe(true);
+		expect(searchDocs(index, 'change').some((h) => h.label === 'Carousel › onchange')).toBe(true);
+	});
+
+	it('a camelCase hump starts a word', () => {
+		const hits = searchDocs(index, 'position');
+		// 70 is the prop base (50) plus the word-start bonus. Inside a word it would be 50.
+		expect(hits.find((h) => h.label === 'Card › mediaPosition')?.score).toBe(70);
+	});
+
+	it('a token starting with punctuation matches anywhere', () => {
+		const hits = searchDocs(index, '-accent');
+		expect(hits.find((h) => h.label === 'Button › --hz-button-accent')?.score).toBe(70);
+	});
+
+	it('a match inside a word in prose does not count: "focus ring" skips Carousel ("steering")', () => {
+		const hits = searchDocs(index, 'focus ring');
+		expect(hits[0].label).toBe('Overview › Focus rings');
+		expect(hits.some((h) => h.record.label === 'Carousel')).toBe(false);
 	});
 });
 

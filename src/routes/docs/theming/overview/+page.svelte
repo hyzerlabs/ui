@@ -11,6 +11,16 @@
 		"@import './your-overrides.css';         /* unlayered: always wins */"
 	].join('\n');
 
+	// Restyles only the default ring: inside the theme's layer, a :where()
+	// rule loses to the component rings, which carry a class.
+	const focusCode = [
+		'@layer hz-theme {',
+		'\t:where(:focus-visible) {',
+		'\t\toutline: 3px dashed var(--hz-intent-primary);',
+		'\t}',
+		'}'
+	].join('\n');
+
 	const layerCode = [
 		'/* Pinned by both reset.css and theme.css, so import order never matters: */',
 		'@layer hz-reset, hz-theme;',
@@ -167,6 +177,64 @@
 			<code>.sr-only</code> is unlayered on purpose, so a consumer layer that reorders the cascade cannot
 			accidentally reveal hidden text.
 		</p>
+	</Stack>
+
+	<Stack
+		as="section"
+		gap="away"
+		data-density-shift
+		class="doc-section"
+		aria-labelledby="focus-heading"
+	>
+		<h2 id="focus-heading">Focus rings</h2>
+		<p>
+			Focusable elements show a ring when they get focus from the keyboard. The rule targets
+			<code>:focus-visible</code>, so clicking a button or link does not show it. Text fields show
+			it on click too, because the browser treats any field you can type in as keyboard-focused. By
+			default the ring is a two-pixel <code>primary</code> outline drawn two pixels outside the element.
+		</p>
+		<p>Some components style focus their own way:</p>
+		<ul class="note-list">
+			<li>
+				<code>Button</code> draws a ring in its intent color. A thin gap in the surface color keeps the
+				ring clear of the button's fill.
+			</li>
+			<li>
+				Text fields, selects and textareas turn the border <code>primary</code> and add a soft glow that
+				follows the rounded corners. Checkboxes, radios, toggles and sliders get the glow alone.
+			</li>
+			<li>
+				The dismiss buttons in <code>Alert</code>, <code>Badge</code> and <code>Banner</code> use a soft
+				ring in their own color.
+			</li>
+			<li>
+				A linked <code>Card</code> draws its own <code>primary</code> outline around the whole card instead
+				of around the link.
+			</li>
+			<li>
+				<code>Dropdown</code> menu items show focus with a background tint instead of a ring:
+				<code>primary</code>, or <code>danger</code> for destructive items.
+			</li>
+		</ul>
+
+		<p>
+			Wherever a component shows focus with a shadow or a tint, it also keeps a transparent outline.
+			Windows high contrast mode removes shadows and tints but still draws outlines, even
+			transparent ones, so focus stays visible there.
+		</p>
+		<p>
+			The default ring, the field rings and the <code>Card</code> outline follow the
+			<code>primary</code>
+			intent. Change <code>primary</code> and they all change with it.
+		</p>
+		<p>
+			To restyle only the default ring, put your rule inside the <code>hz-theme</code> layer, after
+			the theme import. There it replaces the default ring and leaves the component styles alone. An
+			unlayered <code>:focus-visible</code> rule beats the theme's layered rules, so it would restyle
+			most component rings as well.
+		</p>
+		<CodeBlock code={focusCode} language="css" />
+		<p>Keep the ring visible. Without it, keyboard users cannot see where they are on the page.</p>
 	</Stack>
 
 	<Stack

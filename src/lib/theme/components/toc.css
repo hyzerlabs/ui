@@ -80,6 +80,15 @@
 		font-weight: var(--hz-font-weight-medium, 500);
 	}
 
+	/* Forced-colors mode (Windows high contrast) drops color and box-shadow,
+	 * so the current link also gets an underline, which that mode keeps. */
+	@media (forced-colors: active) {
+		.hz-toc-link[aria-current='location'] {
+			text-decoration: underline 2px;
+			text-underline-offset: 0.3em;
+		}
+	}
+
 	/* -------------------------------------------------------------------- */
 	/* Mobile disclosure chrome (trigger + chevron). Show/hide itself is */
 	/* structural — see the note above.                                      */

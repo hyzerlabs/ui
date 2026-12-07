@@ -38,6 +38,15 @@
 		color: var(--hz-intent-primary, #2563eb);
 	}
 
+	/* Forced-colors mode (Windows high contrast) drops color and box-shadow,
+	 * so the current nav link also gets an underline, which that mode keeps. */
+	@media (forced-colors: active) {
+		.hz-link:where([data-variant='nav'][aria-current]) {
+			text-decoration: underline 2px;
+			text-underline-offset: 0.3em;
+		}
+	}
+
 	/* External-link icon inherits the link color via currentColor. */
 	.hz-link .hz-icon {
 		vertical-align: -0.125em;

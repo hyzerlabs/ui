@@ -231,3 +231,13 @@
 		transform: rotate(360deg);
 	}
 }
+
+/* Forced-colors mode (Windows high contrast) replaces the current Pagination
+ * page's fill with system colors, so it looks like every other page button.
+ * An underline survives that mode and marks it. */
+@media (forced-colors: active) {
+	.hz-theme-terminal .hz-pagination-page[aria-current] {
+		text-decoration: underline 2px;
+		text-underline-offset: 0.3em;
+	}
+}
