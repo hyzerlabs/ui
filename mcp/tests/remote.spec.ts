@@ -97,6 +97,80 @@ describe('remote /mcp', () => {
 		expect(res.status).toBe(413);
 	});
 
+	it('stops reading a chunked body with no Content-Length once it passes 100 kB', async () => {
+		let pulled = 0;
+		const body = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				pulled++;
+				controller.enqueue(new Uint8Array(10_000).fill(32));
+			}
+		});
+		const req = new Request(URL_, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body,
+			duplex: 'half'
+		} as RequestInit);
+		const res = await handleRemote(req, assets);
+		expect(res.status).toBe(413);
+		// The stream never ends, so a low pull count shows reading stopped
+		// soon after 100 kB.
+		expect(pulled).toBeLessThan(20);
+	});
+
+	it('refuses JSON-RPC batches with 400', async () => {
+		const call = { jsonrpc: '2.0', method: 'tools/list' };
+		const res = await handleRemote(
+			post([
+				{ ...call, id: 1 },
+				{ ...call, id: 2 }
+			]),
+			assets
+		);
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({ error: { code: -32600 } });
+	});
+
+	it('applies the input caps over HTTP on both protocol versions', async () => {
+		const args = { name: 'search_docs', arguments: { query: 'x'.repeat(201) } };
+		const legacy = new Client({ name: 'legacy', version: '0' });
+		await legacy.connect(
+			new StreamableHTTPClientTransport(new URL(URL_), {
+				fetch: (url, init) => handleRemote(new Request(url, init), assets)
+			})
+		);
+		const old = await legacy.callTool(args);
+		expect(old.isError).toBe(true);
+		expect(JSON.stringify(old.content)).toContain('200 characters');
+
+		const res = await handleRemote(
+			post(
+				{
+					jsonrpc: '2.0',
+					id: 1,
+					method: 'tools/call',
+					params: {
+						...args,
+						_meta: {
+							'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+							'io.modelcontextprotocol/clientInfo': { name: 'modern', version: '0' },
+							'io.modelcontextprotocol/clientCapabilities': {}
+						}
+					}
+				},
+				{
+					'mcp-protocol-version': '2026-07-28',
+					'mcp-method': 'tools/call',
+					'mcp-name': 'search_docs'
+				}
+			),
+			assets
+		);
+		const json = (await res.json()) as { result: { isError: boolean; content: unknown } };
+		expect(json.result.isError).toBe(true);
+		expect(JSON.stringify(json.result.content)).toContain('200 characters');
+	});
+
 	it('returns isError from every tool when the data file is missing, without throwing', async () => {
 		const client = new Client({ name: 'c', version: '0' });
 		await client.connect(

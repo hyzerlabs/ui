@@ -27,6 +27,20 @@ export type Validator = (
 
 export const MAX_CODE_LENGTH = 50_000;
 
+/**
+ * Caps on the free-text inputs. They sit far above any real call and stop a
+ * huge argument from slowing the server, since search time grows with query
+ * length.
+ */
+export const MAX_NAME_LENGTH = 100;
+export const MAX_QUERY_LENGTH = 200;
+export const MAX_COLOR_LENGTH = 200;
+export const MAX_INTENTS = 50;
+export const MAX_INTENT_LENGTH = 50;
+
+const capped = (max: number, what: string) =>
+	z.string().max(max, `${what} must be ${max} characters or fewer`);
+
 const LOCAL_INSTRUCTIONS = [
 	'Reference and checks for the @hyzer-labs/ui Svelte component library.',
 	'Prefer library components over hand-rolled markup: call list_components to see what exists.',
@@ -115,7 +129,9 @@ export function createServer(src: DataSource, options: { validate?: Validator } 
 			description:
 				'Returns the full reference for one component (for example Button) or subpath module (for example motion or @hyzer-labs/ui/input): props with types and defaults, required props, styling hooks and accessibility notes.',
 			inputSchema: z.object({
-				name: z.string().min(1).describe('Component or module name, case-insensitive')
+				name: capped(MAX_NAME_LENGTH, 'name')
+					.min(1)
+					.describe('Component or module name, case-insensitive')
 			}),
 			outputSchema: z.object({
 				name: z.string().optional(),
@@ -137,9 +153,9 @@ export function createServer(src: DataSource, options: { validate?: Validator } 
 			description:
 				'Search the documentation for a topic, prop name, CSS custom property or attribute (for example "dark mode" or "--hz-stack-gap"). Returns matching pages with absolute URLs.',
 			inputSchema: z.object({
-				query: z
-					.string()
-					.describe('Words to find: a component, topic, prop name or CSS custom property'),
+				query: capped(MAX_QUERY_LENGTH, 'query').describe(
+					'Words to find: a component, topic, prop name or CSS custom property'
+				),
 				limit: z
 					.number()
 					.int()
@@ -160,7 +176,10 @@ export function createServer(src: DataSource, options: { validate?: Validator } 
 			title: 'Check contrast',
 			description:
 				'Returns the WCAG contrast ratio and AA/AAA result for a foreground and background color, for normal and large text. Accepts hex, rgb(), hsl(), oklch() and named colors.',
-			inputSchema: z.object({ foreground: z.string(), background: z.string() }),
+			inputSchema: z.object({
+				foreground: capped(MAX_COLOR_LENGTH, 'foreground'),
+				background: capped(MAX_COLOR_LENGTH, 'background')
+			}),
 			outputSchema: z.object({
 				ratio: z.number().optional(),
 				normal: z.enum(['AAA', 'AA', 'fail']).optional(),
@@ -183,9 +202,12 @@ export function createServer(src: DataSource, options: { validate?: Validator } 
 				description:
 					'Checks Svelte code that uses @hyzer-labs/ui against the library rules: invented props, wrong import subpaths, invalid intents, missing required props, deep imports and palette tokens. Call it on every file you write and fix the issues until ok is true.',
 				inputSchema: z.object({
-					code: z.string().max(MAX_CODE_LENGTH, `code is limited to ${MAX_CODE_LENGTH} characters`),
+					code: z
+						.string()
+						.max(MAX_CODE_LENGTH, `code must be ${MAX_CODE_LENGTH} characters or fewer`),
 					intents: z
-						.array(z.string())
+						.array(capped(MAX_INTENT_LENGTH, 'each intent name'))
+						.max(MAX_INTENTS, `intents can list at most ${MAX_INTENTS} names`)
 						.optional()
 						.describe('Custom intent names the project registers, so they count as valid values')
 				}),

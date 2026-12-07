@@ -3,7 +3,15 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { data } from './fixture.js';
-import { createServer, MAX_CODE_LENGTH } from '../src/server.js';
+import {
+	createServer,
+	MAX_CODE_LENGTH,
+	MAX_COLOR_LENGTH,
+	MAX_INTENTS,
+	MAX_INTENT_LENGTH,
+	MAX_NAME_LENGTH,
+	MAX_QUERY_LENGTH
+} from '../src/server.js';
 import { validateSvelte } from '../src/validate.js';
 
 async function connect(validate: boolean) {
@@ -78,6 +86,39 @@ describe('local server', () => {
 		});
 		expect(r.isError).toBe(true);
 		expect(JSON.stringify(r.content)).toContain(String(MAX_CODE_LENGTH));
+	});
+
+	it.each([
+		['get_reference', { name: 'x'.repeat(MAX_NAME_LENGTH + 1) }, MAX_NAME_LENGTH],
+		['search_docs', { query: 'a '.repeat(MAX_QUERY_LENGTH) }, MAX_QUERY_LENGTH],
+		[
+			'check_contrast',
+			{ foreground: '#000', background: ' '.repeat(MAX_COLOR_LENGTH + 1) },
+			MAX_COLOR_LENGTH
+		],
+		[
+			'validate_svelte',
+			{ code: '', intents: Array.from({ length: MAX_INTENTS + 1 }, (_, i) => `i${i}`) },
+			MAX_INTENTS
+		],
+		[
+			'validate_svelte',
+			{ code: '', intents: ['x'.repeat(MAX_INTENT_LENGTH + 1)] },
+			MAX_INTENT_LENGTH
+		]
+	])('rejects an oversized %s argument and names the limit', async (name, args, max) => {
+		const r = await (await connect(true)).callTool({ name, arguments: args });
+		expect(r.isError).toBe(true);
+		expect(JSON.stringify(r.content)).toContain(String(max));
+	});
+
+	it('ignores query words after the 20th', async () => {
+		const client = await connect(true);
+		// Every word must match. If search used the 21st word, which matches
+		// nothing, the results would be empty.
+		const query = [...Array(20).fill('button'), 'zzzznope'].join(' ');
+		const r = await client.callTool({ name: 'search_docs', arguments: { query } });
+		expect((r.structuredContent as { hits: unknown[] }).hits.length).toBeGreaterThan(0);
 	});
 });
 

@@ -82,6 +82,34 @@ async function serveLegacy(request: Request, src: DataSource): Promise<Response>
 	return transport.handleRequest(request);
 }
 
+/**
+ * Reads the body as text. Returns null as soon as the byte count passes
+ * `max`, without reading the rest.
+ */
+async function readCapped(request: Request, max: number): Promise<string | null> {
+	if (!request.body) return '';
+	const reader = request.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.byteLength;
+		if (size > max) {
+			await reader.cancel();
+			return null;
+		}
+		chunks.push(value);
+	}
+	const bytes = new Uint8Array(size);
+	let offset = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return new TextDecoder().decode(bytes);
+}
+
 export async function handleRemote(request: Request, assets: AssetsBinding): Promise<Response> {
 	if (request.method !== 'POST') {
 		return new Response('Method Not Allowed', { status: 405, headers: { allow: 'POST' } });
@@ -90,10 +118,26 @@ export async function handleRemote(request: Request, assets: AssetsBinding): Pro
 		return new Response('Payload Too Large', { status: 413 });
 	}
 
-	// Chunked bodies carry no Content-Length, so read once and check the real size.
-	const body = await request.text();
-	if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) {
-		return new Response('Payload Too Large', { status: 413 });
+	// A chunked body has no Content-Length. Count bytes as they arrive and
+	// stop once past the limit, instead of buffering the whole body first.
+	const body = await readCapped(request, MAX_BODY_BYTES);
+	if (body === null) return new Response('Payload Too Large', { status: 413 });
+
+	// MCP removed JSON-RPC batches in its 2025-06-18 revision, so no supported
+	// client sends one. Refusing them stops one request from turning into a
+	// hundred tool calls. The 2026-07-28 leg already rejects them.
+	if (body.trimStart().startsWith('[')) {
+		return Response.json(
+			{
+				jsonrpc: '2.0',
+				id: null,
+				error: {
+					code: -32600,
+					message: 'Batch requests are not supported. Send each request separately.'
+				}
+			},
+			{ status: 400 }
+		);
 	}
 	request = new Request(request, { body });
 

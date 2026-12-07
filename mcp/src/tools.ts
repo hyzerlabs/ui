@@ -48,8 +48,15 @@ export interface SearchHitOut {
 	url: string;
 }
 
+/**
+ * Search ignores words after this many. Every word must match, so extra
+ * words could only narrow the results.
+ */
+const MAX_QUERY_WORDS = 20;
+
 export function search(data: McpData, query: string, limit = 10): SearchHitOut[] {
-	return searchDocs(data.search, query, limit).map((h) => ({
+	const words = query.trim().split(/\s+/).slice(0, MAX_QUERY_WORDS).join(' ');
+	return searchDocs(data.search, words, limit).map((h) => ({
 		label: h.label,
 		context: h.context,
 		url: data.site + h.href
