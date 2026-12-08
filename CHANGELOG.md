@@ -7,6 +7,14 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-08
+
+Coding agents get an MCP server that answers for the exact version you have
+installed. A new `input` module gives games, maps and canvases one input
+vocabulary for pointer, touch, pen and keyboard, with 2D and 3D cameras built
+on it. Focus, current and selected states now stay visible in Windows high
+contrast mode.
+
 ### Added
 
 - **MCP server.** Coding agents can now look up one component at a time, search
@@ -37,6 +45,22 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - **Two quick taps on a Button no longer zoom the page on iOS.** The reference
   theme and the terminal example theme now set `touch-action: manipulation` on
   buttons, so two fast taps (such as pressing Zoom in twice) count as two clicks.
+
+### Fixed
+
+- **Focus stays visible in Windows high contrast mode.** That mode drops
+  shadows and background tints, and some focus styles used only those. Text
+  input, Combobox and file field wrappers, keyboard-focused Dropdown items
+  and the active Combobox option now also get a transparent outline. High
+  contrast mode draws it in a system color. Everywhere else it stays
+  invisible.
+- **Current and selected states stay visible in Windows high contrast mode.**
+  The active tab, the current Toc link, the current nav Link and the current
+  Pagination page get an underline. Carousel and Lightbox dots become rings,
+  and the active dot fills in. Slider, RangeSlider and Toggle get borders on
+  their tracks and thumbs, as do RangeSlider's fill and tick marks. The
+  terminal example theme gets the same fixes for its tabs, toggle and
+  pagination. Outside high contrast mode, nothing changes.
 
 ## [0.8.0] — 2026-08-12
 
@@ -361,6 +385,7 @@ Initial public release: the full component set, headless core with the
 layered reference theme, design tokens, and the docs site at
 [design.hyzer.sh](https://design.hyzer.sh).
 
+[0.9.0]: https://github.com/hyzerlabs/ui/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/hyzerlabs/ui/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/hyzerlabs/ui/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/hyzerlabs/ui/compare/v0.5.0...v0.6.0
