@@ -6,15 +6,17 @@ export const sliderDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'name',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Form field name (on the range input).'
+			note: 'Form field name (on the range input).'
 		},
 		{
 			name: 'label',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. Labels the range; sr-only with hideLabel.'
+			note: 'Labels the range; sr-only with hideLabel.'
 		},
 		{ name: 'min', type: 'number', default: '0' },
 		{ name: 'max', type: 'number', default: '100' },

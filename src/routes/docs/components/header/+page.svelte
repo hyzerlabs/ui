@@ -59,7 +59,7 @@
 		'];',
 		'',
 		'<Header items={navItems} bordered>',
-		'\t{#snippet logo()}<Logo />{/snippet}',
+		'\t{#snippet logo()}<Logo name="Acme" />{/snippet}',
 		'\t{#snippet actions()}<Button size="sm">Sign in</Button>{/snippet}',
 		'</Header>'
 	].join('\n');
@@ -72,14 +72,14 @@
 		'     (a container query on the header width). The drawer holds a',
 		'     vertical Nav + the actions, and traps focus while open. -->',
 		'<Header items={navItems} mobileBreakpoint="md">',
-		'\t{#snippet logo()}<Logo />{/snippet}',
+		'\t{#snippet logo()}<Logo name="Acme" />{/snippet}',
 		'\t{#snippet actions()}<Button size="sm">Sign in</Button>{/snippet}',
 		'</Header>'
 	].join('\n');
 
 	const iconsCode = [
 		'<Header items={navItems}>',
-		'\t{#snippet logo()}<Logo />{/snippet}',
+		'\t{#snippet logo()}<Logo name="Acme" />{/snippet}',
 		'\t{#snippet menuIcon()}<IconGrip size={20} />{/snippet}',
 		'\t{#snippet chevronIcon()}<IconArrowDown size={14} strokeWidth={1.5} />{/snippet}',
 		'</Header>'

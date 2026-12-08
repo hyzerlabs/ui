@@ -122,7 +122,7 @@
 	].join('\n');
 
 	const headerFooterCode = [
-		'<Header>',
+		'<Header items={navItems}>',
 		'\t{#snippet logo()}',
 		'\t\t<a href="/" aria-label="Acme home">',
 		'\t\t\t<Logo name="Acme" svg={acmeSvg} />',
@@ -130,7 +130,7 @@
 		'\t{/snippet}',
 		'</Header>',
 		'',
-		'<Footer>',
+		'<Footer columns={footerColumns}>',
 		'\t{#snippet logo()}',
 		'\t\t<a href="/" aria-label="Acme home">',
 		'\t\t\t<Logo name="Acme" svg={acmeSvg} />',

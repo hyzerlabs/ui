@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types.js';
 export const paginationDoc: ComponentDoc = {
 	importLine: 'import { Pagination } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'count', type: 'number', default: '—', note: 'Required. Total pages.' },
+		{ name: 'count', required: true, type: 'number', default: '—', note: 'Total pages.' },
 		{ name: 'page', type: 'number', default: '1', note: 'Bindable. 1-based.' },
 		{
 			name: 'siblings',

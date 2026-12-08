@@ -6,9 +6,10 @@ export const breadcrumbsDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'items',
+			required: true,
 			type: 'BreadcrumbItem[]',
 			default: '—',
-			note: 'Required. See BreadcrumbItem below.'
+			note: 'See BreadcrumbItem below.'
 		},
 		{ name: 'ariaLabel', type: 'string', default: "'Breadcrumb'" },
 		{

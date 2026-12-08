@@ -6,9 +6,10 @@ export const codeBlockDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'code',
+			required: true,
 			type: 'string',
 			default: '—',
-			note: 'Required. The source text. Copy, the line count, and the gutter always read from this, never from `children` or highlighter-injected markup.'
+			note: 'The source text. Copy, the line count, and the gutter always read from this, never from `children` or highlighter-injected markup.'
 		},
 		{
 			name: 'children',

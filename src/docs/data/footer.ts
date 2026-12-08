@@ -6,9 +6,10 @@ export const footerDoc: ComponentDoc = {
 	props: [
 		{
 			name: 'columns',
+			required: true,
 			type: 'FooterColumn[]',
 			default: '—',
-			note: 'Required. See FooterColumn below.'
+			note: 'See FooterColumn below.'
 		},
 		{ name: 'variant', type: "'default' | 'minimal'", default: "'default'" },
 		{

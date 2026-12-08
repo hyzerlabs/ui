@@ -58,9 +58,10 @@ export const popoverDoc: ComponentDoc = {
 		},
 		{
 			name: 'children',
+			required: true,
 			type: 'Snippet',
 			default: '—',
-			note: 'Required. The panel content. Interactive controls are supported.'
+			note: 'The panel content. Interactive controls are supported.'
 		},
 		{ name: 'class', type: 'string', default: '—', note: 'Merged after the hz-popover class.' }
 	],

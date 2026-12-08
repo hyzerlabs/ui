@@ -79,6 +79,7 @@
 			"types": "./dist/types/index.d.ts",
 			"default": "./dist/types/index.js"
 		},
+		"./mcp-data.json": "./dist/mcp-data.json",
 		"./theme": "./dist/theme/theme.css",
 		"./theme/*.css": "./dist/theme/*.css"
 	},
@@ -86,7 +87,7 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"package": "pnpm run gen:icons && svelte-kit sync && svelte-package",
+		"package": "pnpm run gen:icons && svelte-kit sync && svelte-package && pnpm run gen:mcp-data",
 		"prepublishOnly": "pnpm run package && publint",
 		"prepare": "svelte-kit sync && pnpm run gen:icons",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -98,6 +99,7 @@
 		"test": "pnpm run test:unit && pnpm run test:e2e",
 		"gen:tokens": "tsx scripts/gen-tokens.ts",
 		"gen:icons": "tsx scripts/gen-icons.ts",
+		"gen:mcp-data": "tsx scripts/gen-mcp-data.ts",
 		"gen:sizes": "tsx scripts/gen-sizes.ts"
 	},
 	"peerDependencies": {
@@ -107,6 +109,7 @@
 		"@arethetypeswrong/cli": "^0.18.4",
 		"@changesets/cli": "^2.31.0",
 		"@eslint/js": "^10.0.1",
+		"@modelcontextprotocol/server": "^2.4.0",
 		"@playwright/test": "^1.60.0",
 		"@sveltejs/adapter-static": "^3.0.10",
 		"@sveltejs/kit": "^2.63.0",

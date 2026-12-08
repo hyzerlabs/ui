@@ -1,0 +1,50 @@
+{
+	"name": "@hyzer-labs/mcp",
+	"description": "MCP server for @hyzer-labs/ui: component reference for the installed version, docs search, contrast checks and a Svelte validator",
+	"version": "0.1.0",
+	"type": "module",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.18"
+	},
+	"bin": {
+		"hyzer-mcp": "./dist/stdio.mjs"
+	},
+	"files": [
+		"dist",
+		"CHANGELOG.md"
+	],
+	"scripts": {
+		"build": "tsdown && node scripts/bundle-data.js",
+		"prepublishOnly": "pnpm run build",
+		"check": "tsc -p . --noEmit",
+		"test": "vitest run"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/server": "^2.4.0",
+		"svelte": "^5.32.0",
+		"zod": "^4.4.3"
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/client": "^2.4.0",
+		"@types/node": "^22",
+		"tsdown": "^0.22.1",
+		"typescript": "^6.0.3",
+		"vitest": "^4.1.8"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"svelte",
+		"hyzer"
+	],
+	"homepage": "https://design.hyzer.sh",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/hyzerlabs/ui.git",
+		"directory": "mcp"
+	}
+}

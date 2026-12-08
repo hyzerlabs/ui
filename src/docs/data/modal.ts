@@ -4,7 +4,13 @@ import type { ComponentDoc } from './types.js';
 export const modalDoc: ComponentDoc = {
 	importLine: 'import { Modal } from "@hyzer-labs/ui"',
 	props: [
-		{ name: 'title', type: 'string', default: '—', note: 'Required for accessibility.' },
+		{
+			name: 'title',
+			required: true,
+			type: 'string',
+			default: '—',
+			note: 'Required for accessibility.'
+		},
 		{ name: 'open', type: 'boolean', default: 'false', note: '$bindable.' },
 		{ name: 'description', type: 'string', default: '—' },
 		{ name: 'size', type: "'sm' | 'md' | 'lg' | 'full'", default: "'md'" },

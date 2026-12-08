@@ -12,6 +12,17 @@ const { test, testCases } = setupTest(
 			{
 				type: 'no-config-with-utilities',
 				options: { [addon.id]: { config: false, utilities: true, reset: false } }
+			},
+			{
+				type: 'mcp-all-clients',
+				options: {
+					[addon.id]: {
+						config: false,
+						utilities: true,
+						reset: false,
+						mcp: ['claude-code', 'cursor', 'vscode']
+					}
+				}
 			}
 		],
 		filter: (testCase) => testCase.variant.includes('kit'),
@@ -23,6 +34,16 @@ test.concurrent.for(testCases)('@hyzer-labs/sv $kind.type $variant', async (test
 	const cwd = ctx.cwd(testCase);
 	const read = (p) => fs.readFileSync(path.resolve(cwd, p), 'utf8');
 	const withConfig = testCase.kind.type === 'default';
+
+	// The mcp option is opt-in: only the kind that selects clients writes their files.
+	const withMcp = testCase.kind.type === 'mcp-all-clients';
+	for (const file of ['.mcp.json', '.cursor/mcp.json', '.vscode/mcp.json']) {
+		expect(fs.existsSync(path.resolve(cwd, file)), file).toBe(withMcp);
+	}
+	if (withMcp) {
+		expect(JSON.parse(read('.mcp.json')).mcpServers.hyzer.command).toBe('npx');
+		expect(JSON.parse(read('.vscode/mcp.json')).servers.hyzer.type).toBe('stdio');
+	}
 
 	const pkg = JSON.parse(read('package.json'));
 	expect(pkg.dependencies['@hyzer-labs/ui']).toBeDefined();
