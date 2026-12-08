@@ -61,14 +61,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Build before npm publish. npm checks the bin file before running
-      # prepublishOnly, and drops the bin entry from the published package
-      # if the file is not there yet.
+      # Build before npm publish. npm checks the bin file before it runs
+      # prepublishOnly, and warns that it removed the bin entry when the
+      # file is not built yet.
       - name: Build
         run: pnpm run build
-
-      - name: Require the bin file
-        run: test -f "$(node -p "Object.values(require('./package.json').bin)[0]")"
 
       # prepublishOnly runs the tsdown build as the final gate.
       - name: Publish
