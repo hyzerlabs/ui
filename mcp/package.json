@@ -1,7 +1,7 @@
 {
 	"name": "@hyzer-labs/mcp",
 	"description": "MCP server for @hyzer-labs/ui: component reference for the installed version, docs search, contrast checks and a Svelte validator",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"type": "module",
 	"license": "MIT",
 	"engines": {
